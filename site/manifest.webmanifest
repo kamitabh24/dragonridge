@@ -1,0 +1,19 @@
+{
+  "name": "DRAGON RIDGE \u2014 Sunrise Mountain Wall MTB",
+  "short_name": "DRAGON RIDGE",
+  "description": "Hyperrealistic 3D downhill mountain bike descent along an ancient mountain wall at sunrise. Play on PC, mobile, or controller.",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0b101b",
+  "theme_color": "#0f1524",
+  "icons": [
+    {
+      "src": "assets/ui/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "author": "Amitabh Kumar (https://www.linkedin.com/in/kamitabh/)"
+}
