@@ -124,8 +124,8 @@ function applyGrade() {
   moodExp = wx == 'rain' ? md.ex * .93 : md.ex;
 }
 function applyLivery() {
-  const lv = LIVERIES[opt('livery', 'red')] || LIVERIES.red;
-  mods.rider?.setLivery?.(lv.paint, lv.jersey, lv.custom);
+  const liv = LIVERIES[opt('livery', 'red')] || LIVERIES.red;
+  mods.rider?.setLivery?.(liv.paint, liv.jersey, liv.custom);
 }
 
 const IS_MOB = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || matchMedia('(pointer:coarse)').matches;
