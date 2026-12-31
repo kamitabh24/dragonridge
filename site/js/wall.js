@@ -218,8 +218,8 @@ export async function build({mods={},Q}) {
     if (m && m.visible !== v) m.visible = v
   }
   function update(t,dt,st) {
-    const p = st.cam, ql = st.q == 'tiny' ? .36 : st.q == 'low' ? .5 : st.q == 'medium' ? .8 : 1;
-    N0 = st.q == 'tiny' ? 0 : 11*ql;
+    const p = st.cam, ql = st.q == 'tiny' ? .26 : st.q == 'low' ? .35 : st.q == 'medium' ? .62 : .90;
+    N0 = (st.q == 'low' || st.q == 'tiny') ? 0 : st.q == 'medium' ? 4.5 : 9.5;
     N1 = 48*ql;
     for (const w of WOOD) show(w.m, dist(w, p) < w.r);
     for (const f of FAR) {

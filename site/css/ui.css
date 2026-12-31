@@ -1587,3 +1587,26 @@ html.photo-clean .ph-restore{opacity:.85;pointer-events:auto}
   .ph-head span{display:none}
 }
 html.has-touch .pr-pill{display:none}
+
+
+/* =====================================================================
+   DRAGON RIDGE v12 — MOBILE PERFORMANCE & TOUCH POLISH
+   ===================================================================== */
+html.has-touch #settings,
+html.has-touch #sectors,
+html.has-touch #pause,
+html.has-touch #controls,
+html.has-touch .ph-dock{
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+  background:linear-gradient(165deg,rgba(12,17,28,.96) 0%,rgba(8,11,18,.97) 100%);
+}
+html.has-touch button{
+  -webkit-tap-highlight-color:transparent;
+}
+html.has-touch .tc-pad,
+html.has-touch .tc-btn,
+html.has-touch .tc-mini,
+html.has-touch .tc-trick{
+  will-change:transform;
+}

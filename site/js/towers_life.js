@@ -410,7 +410,7 @@ export async function life({T:_t,P,K,root,TW,J,X,tick}) {
         u.uBa.value.set(-h[0], h[1], -h[3]);
         u.uBb.value.set(h[0], h[2], h[3]);
         u.uK.value = h[4]*Math.min(1, Math.max(0, (16-best.d)/6));
-        u.uSt.value = st.q == 'medium' ? 16 : 28;
+        u.uSt.value = st.q == 'medium' ? 10 : 18;
         shaft.matrixAutoUpdate = false;
         shaft.matrix.makeScale(h[0]*2, h[2]-h[1], h[3]*2).setPosition(0, (h[1]+h[2])/2, 0).premultiply(best.root.matrixWorld);
         shaft.matrixWorld.copy(shaft.matrix);

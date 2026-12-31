@@ -2,6 +2,7 @@
 // 1) Dynamic 2D Canvas overlay for 68+ km/h radial wind speed-lines, Autumn Gusts leaves & Light Rain streaks
 // 2) 1200x630 Studio Shareable Run Card PNG generator with sunrise art, medal, telemetry & unlocked badges
 
+const IS_MOB = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || matchMedia('(pointer:coarse)').matches
 export function makeOverlay() {
   const cv = document.createElement('canvas')
   cv.id = 'fx2d'
@@ -23,8 +24,8 @@ export function makeOverlay() {
   addEventListener('resize', resize)
 
   // Speed-line pool (42 radial edge streaks)
-  const LINES = Array.from({ length: 42 }, (_, i) => ({
-    a: (i / 42) * Math.PI * 2 + (Math.random() - .5) * .12,
+  const LINES = Array.from({ length: IS_MOB ? 22 : 42 }, (_, i, arr) => ({
+    a: (i / arr.length) * Math.PI * 2 + (Math.random() - .5) * .12,
     ph: Math.random(),
     sp: .75 + Math.random() * .9,
     len: .14 + Math.random() * .16,
@@ -32,7 +33,7 @@ export function makeOverlay() {
   }))
 
   // Rain streaks pool (150 streaks)
-  const RAIN = Array.from({ length: 150 }, () => ({
+  const RAIN = Array.from({ length: IS_MOB ? 70 : 150 }, () => ({
     x: Math.random(), y: Math.random(),
     z: .45 + Math.random() * .85,
     len: 16 + Math.random() * 24
@@ -40,7 +41,7 @@ export function makeOverlay() {
 
   // Autumn Gusts tumbling leaves pool (56 leaves)
   const LEAF_COLS = ['#ff7b38', '#ffb84d', '#d93829', '#e8602c', '#ffd166', '#c44528']
-  const LEAVES = Array.from({ length: 56 }, () => ({
+  const LEAVES = Array.from({ length: IS_MOB ? 26 : 56 }, () => ({
     x: Math.random(), y: Math.random(),
     vx: -.26 - Math.random() * .28,
     vy: .12 + Math.random() * .18,

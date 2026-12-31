@@ -43,14 +43,15 @@ export function makeSky(P,dep,fmat,n) {
   tw.texture.anisotropy = 4
   P.lut(fmat(N3+`void main(){vec3 p=vec3(vU,.31);float a=0.,w=.5;for(int i=0;i<6;i++){a+=w*gn(p+.17*float(i),5.*exp2(float(i)));w*=.5;}vec3 q=vec3(vU+.03*(vec2(gn(p,9.),gn(p+.5,9.))-.5),.67);float b=0.;w=.5;for(int i=0;i<5;i++){b+=w*gn(q,3.*exp2(float(i)));w*=.5;}float c=wor(vec3(vU,.11),14.)*.6+wor(vec3(vU,.71),30.)*.4;vec2 s=vec2(vU.x+vU.y,(vU.y-vU.x)*3.);float e=0.;w=.5;for(int i=0;i<6;i++){float k=exp2(float(i));e+=w*gn(vec3(s.x+.08*b,s.y+.2*b,.4),2.*k);w*=.52;}o0=vec4(sat(a*.55+c*.55),b,c,e);}`), tw);
   G.tW.value = tw.texture
-  const uni = {...G,uCW:val(80),tL:n(),tTT:n(),tSDc:n()}
+  const uni = {...G,uCW:val(80),uSkyS:val(2),tL:n(),tTT:n(),tSDc:n()}
   const e = fmat(SKY+`void main(){float a=(vU.x-.5)*6.2831853,b=(vU.y-.5)*PI;vec3 d=vec3(cos(b)*cos(a),sin(b),cos(b)*sin(a));float h=max(uAlt,2.)*.001;vec3 q=hits(h,d),L=vec3(0.),Tr=vec3(1.);if(q.z>0.)atmos(h,d,q.y,q.x>0.?q.x:q.z,18,.5,L,Tr);
  if(q.x>0.){vec2 m=uCamW.xz+d.xz*q.x*1000.;L+=Tr*surf(m,d,q.x*1000.);}
  else{float H=uCl.x+.4,tc=-(RG+h)*d.y+sqrt((RG+h)*(RG+h)*d.y*d.y+(H-h)*(2.*RG+h+H));vec2 k=uCamW.xz*.001+d.xz*tc;float c=smoothstep(.18,.75,cover(k,1.5))*smoothstep(90.,30.,tc);float mu=dot(d,uSunD);L=mix(L,sunAt(3000.)*(.28+.9*pow(sat(mu),6.))+msAt(3.,uSunD.y)*uE*PI*.8,c*.7);L+=sunAt(h*1000.)*PI*.0*mu;}
  o0=vec4(L,1.);}`, uni)
-  const m = fmat(dep+SKY+`uniform float uCW;   // how finely the clouds are walked through
+  const m = fmat(dep+SKY+`uniform float uCW,uSkyS;   // how finely the clouds are walked through
 float hg(float m,float g){return .0795775*(1.-g*g)/pow(1.+g*g-2.*g*m,1.5);}
-void main(){{ivec2 b=ivec2(gl_FragCoord.xy)*2-2,mx=textureSize(tV,0)-1;bool sk=false;for(int y=0;y<6&&!sk;y++)for(int x=0;x<6;x++)if(texelFetch(tV,clamp(b+ivec2(x,y),ivec2(0),mx),0).b<=0.){sk=true;break;}if(!sk){o0=vec4(0.);o1=vec4(1.);o2=vec4(3000.,1.,-1.,1.);return;}}vec3 d=ray(vU);float h=max(uAlt,1.)*.001;vec3 q=hits(h,d),L=vec3(0.),Tr=vec3(1.);float t=q.x>0.?q.x:q.z,j=ign(gl_FragCoord.xy);float ct=1.,cd=-1.;vec3 CL=vec3(0.);vec2 ck=uCamW.xz*.001;
+void main(){{int sc=int(uSkyS),st=max(1,sc>>1);ivec2 b=ivec2(gl_FragCoord.xy)*sc-sc,mx=textureSize(tV,0)-1;bool sk=false;for(int y=0;y<6&&!sk;y++)for(int x=0;x<6;x++)if(texelFetch(tV,clamp(b+ivec2(x*st,y*st),ivec2(0),mx),0).b<=0.){sk=true;break;}if(!sk){o0=vec4(0.);o1=vec4(1.);o2=vec4(3000.,1.,-1.,1.);return;}}vec3 d=ray(vU);float h=max(uAlt,1.)*.001;vec3 q=hits(h,d),L=vec3(0.),Tr=vec3(1.);float t=q.x>0.?q.x:q.z,j=ign(gl_FragCoord.xy);float ct=1.,cd=-1.;vec3 CL=vec3(0.);vec2 ck=uCamW.xz*.001;
+ bool lo=uCW<18.,md=uCW<32.;int nSun=lo?2:md?2:3,nMax=lo?20:md?28:48;
  // ---- clouds: shell between uCl.x and uCl.y
  float ta=-1.,tb=-1.;{float b=(RG+h)*d.y;float ca=(h-uCl.x)*(2.*RG+h+uCl.x),cb=(h-uCl.y)*(2.*RG+h+uCl.y),Da=b*b-ca,Db=b*b-cb;
   if(h>uCl.y){if(d.y<0.&&Db>0.){ta=cb/(-b+sqrt(Db));tb=Da>0.?ca/(-b+sqrt(Da)):-b+sqrt(Db);}}
@@ -58,35 +59,42 @@ void main(){{ivec2 b=ivec2(gl_FragCoord.xy)*2-2,mx=textureSize(tV,0)-1;bool sk=f
   else{ta=0.;tb=(d.y<0.&&Da>0.)?ca/(-b+sqrt(Da)):-b+sqrt(Db);}}
  tb=min(tb,ta+(h>uCl.y?70.:60.));if(q.x>0.)tb=min(tb,q.x);
  if(ta>=0.&&tb>ta&&ta<520.){float mu=dot(d,uSunD);float x=ta,wsum=0.;cd=0.;float base=max((tb-ta)/uCW,.022);x+=base*j;vec3 sc=vec3(0.);vec3 amT=msAt(uCl.y,uSunD.y)*uE*PI*1.15+vec3(.07,.12,.21)*uE*.30;
-  for(int i=0;i<96;i++){if(x>tb||ct<.02)break;float dt=max(base,x*.88/uCW);vec3 p=vec3(ck.x,0.,ck.y)+vec3(d.x*x,0.,d.z*x);float hh=htAt(h,d,x);p.y=hh;bool near=x<60.;float de=cden(p,hh,near);
-   if(de>.004){float od=0.;float ls=.07;vec3 lp=p;float lh=hh;for(int k=0;k<5;k++){lp+=uSunD*ls;lh+=uSunD.y*ls;od+=cden(lp,lh,k<2&&near)*ls;ls*=1.75;}
+  for(int i=0;i<48;i++){if(i>=nMax||x>tb||ct<.02)break;float dt=max(base,x*.88/uCW);vec3 p=vec3(ck.x,0.,ck.y)+vec3(d.x*x,0.,d.z*x);float hh=htAt(h,d,x);p.y=hh;bool near=!lo&&x<60.;float de=cden(p,hh,near);
+   if(de>.004){float od=0.;float ls=.07;vec3 lp=p;float lh=hh;for(int k=0;k<3;k++){if(k>=nSun)break;lp+=uSunD*ls;lh+=uSunD.y*ls;od+=cden(lp,lh,k<2&&near)*ls;ls*=1.75;}
     float sg=de*24.;od*=24.;float y=(hh-uCl.x)/(uCl.y-uCl.x);vec3 su=sunAt(hh*1000.)*PI;float lum=0.,a=1.,b2=1.,c2=1.;for(int o=0;o<3;o++){lum+=b2*exp(-od*a)*mix(hg(mu,.72*c2),hg(mu,-.18*c2),.45)*1.9;a*=.28;b2*=.52;c2*=.5;}
     vec3 S=su*lum*(1.-.55*exp(-sg*.12))+amT*mix(.32,1.,y)*.30;float e=exp(-sg*dt);CL+=ct*S*(1.-e);wsum+=ct*(1.-e);cd+=x*ct*(1.-e);ct*=e;}
    x+=dt;}
   cd=wsum>.001?cd/wsum:-1.;ct=mix(1.,ct,smoothstep(520.,300.,ta));CL*=smoothstep(520.,300.,ta);}
  // ---- thin cirrus sheet at 9.6 km
- float ci=0.,tc=-1.;{float H=9.6,b=(RG+h)*d.y,c=(h-H)*(2.*RG+h+H),D=b*b-c;if(D>0.){tc=h>H?(d.y<0.?c/(-b+sqrt(D)):-1.):-b+sqrt(D);if(tc>.0){vec2 k=ck+d.xz*tc;vec2 kk=k+4.*(textureLod(tW,k/95.,0.).gb-.5);float w1=textureLod(tW,kk/170.0,0.).a,w2=textureLod(tW,kk/45.900000000000006+.21,0.).a,mg=smoothstep(.36,.60,textureLod(tW,k/900.+.3,2.).g),w=w1*.62+w2*.38;ci=smoothstep(0.4,0.66,w)*mg*(.55+.9*w2)*.42*smoothstep(900.,250.,tc)*sat(tc*.4);}}}
+ float ci=0.,tc=-1.;if(!lo){float H=9.6,b=(RG+h)*d.y,c=(h-H)*(2.*RG+h+H),D=b*b-c;if(D>0.){tc=h>H?(d.y<0.?c/(-b+sqrt(D)):-1.):-b+sqrt(D);if(tc>.0){vec2 k=ck+d.xz*tc;vec2 kk=k+4.*(textureLod(tW,k/95.,0.).gb-.5);float w1=textureLod(tW,kk/170.0,0.).a,w2=textureLod(tW,kk/45.900000000000006+.21,0.).a,mg=smoothstep(.36,.60,textureLod(tW,k/900.+.3,2.).g),w=w1*.62+w2*.38;ci=smoothstep(0.4,0.66,w)*mg*(.55+.9*w2)*.42*smoothstep(900.,250.,tc)*sat(tc*.4);}}}
  float t0=cd>0.?min(cd,t):t;
- if(q.z>0.){vec3 L1,T1,L2=vec3(0.),T2=vec3(1.);atmos(h,d,q.y,max(t0,q.y+.001),cd>0.?14:26,j,L1,T1);if(cd>0.&&t>t0)atmos(h,d,t0,t,12,j,L2,T2);L=L1+T1*(CL+ct*L2);Tr=T1*ct*T2;L=L1+T1*ct*L2+T1*CL;}
+ if(q.z>0.){vec3 L1,T1,L2=vec3(0.),T2=vec3(1.);int na1=lo?8:md?10:(cd>0.?11:16),na2=lo?4:md?5:7;atmos(h,d,q.y,max(t0,q.y+.001),na1,j,L1,T1);if(cd>0.&&t>t0)atmos(h,d,t0,t,na2,j,L2,T2);L=L1+T1*(CL+ct*L2);Tr=T1*ct*T2;L=L1+T1*ct*L2+T1*CL;}
  if(ci>0.){float mu=dot(d,uSunD);vec3 c=sunAt(9600.)*(hg(mu,.6)*2.2+.16)+vec3(.07,.12,.2)*uE*.2;bool fr=cd<0.||(h>9.6);L=L*(1.-ci)+c*ci*(fr?1.:ct);Tr*=1.-ci;}
- o0=vec4(L,1.);o1=vec4(Tr,1.);o2=vec4(cd>0.?mix(cd,q.x>0.?q.x:cd+400.,ct*ct):(q.x>0.?q.x:3000.),ct*(1.-ci),cd,1.);}`, {...P.D,...G,uCW:uni.uCW}, 3)
+ o0=vec4(L,1.);o1=vec4(Tr,1.);o2=vec4(cd>0.?mix(cd,q.x>0.?q.x:cd+400.,ct*ct):(q.x>0.?q.x:3000.),ct*(1.-ci),cd,1.);}`, {...P.D,...G,uCW:uni.uCW,uSkyS:uni.uSkyS}, 3)
   return{
     G,uni,
-    glsl:SKY+`uniform sampler2D tL,tTT,tSDc;
+    glsl:SKY+`uniform sampler2D tL,tTT,tSDc;uniform float uCW;
 vec3 back(vec2 u,vec3 d){vec3 L=texture(tL,u).rgb,Tr=texture(tTT,u).rgb;float h=max(uAlt,1.)*.001;vec3 q=hits(h,d);if(q.x>0.)L+=Tr*surf(uCamW.xz+d.xz*q.x*1000.,d,q.x*1000.);else {float m=dot(d,uSunD);L+=Tr*trans(h,uSunD.y)*uE*(700.*smoothstep(.999975,.99999,m)+2.2*pow(sat(m),1800.)+.10*pow(sat(m),90.));}return L;}
-vec3 aerial(vec3 c,vec3 d,float z){float h=max(uAlt,1.)*.001;vec3 L,Tr;if(z<60.)return c;vec4 s=texelFetch(tSDc,ivec2(vU*vec2(textureSize(tSDc,0))),0);if(s.z>0.&&s.z*1000.<z*.97){return c*texture(tTT,vU).rgb+texture(tL,vU).rgb;}atmos(h,d,0.,z*.001,6,.5,L,Tr);return c*Tr+L;}
+vec3 aerial(vec3 c,vec3 d,float z){float h=max(uAlt,1.)*.001;vec3 L,Tr;if(z<60.)return c;vec4 s=texelFetch(tSDc,ivec2(vU*vec2(textureSize(tSDc,0))),0);if(s.z>0.&&s.z*1000.<z*.97){return c*texture(tTT,vU).rgb+texture(tL,vU).rgb;}atmos(h,d,0.,z*.001,uCW<18.?2:uCW<32.?3:4,.5,L,Tr);return c*Tr+L;}
 `,
     env(p) {
-      if (p.frame%20 == 1 || p.fresh) p.pass(e, p.rEnv)
+      const iv = (p.lite > 1 || p.mob) ? 45 : 20;
+      if (p.frame%iv == 1 || p.fresh) p.pass(e, p.rEnv)
     },
     size(w,h,R) {
       this.t?.dispose();
-      this.t = R(w/2, h/2, {count:3});
+      const s = (P.lite > 1 || (P.mob && P.lite >= 1)) ? 4 : (P.lite == 1 || P.mob) ? 3 : 2;
+      uni.uSkyS.value = s;
+      this.t = R(w/s, h/s, {count:3});
       P.all.push(this.t);
       uni.tL.value = this.t.textures[0];
       uni.tTT.value = this.t.textures[1];
       uni.tSDc.value = this.t.textures[2]
     },
-    render(p) {p.pass(m, this.t)},dist() {return this.t.textures[2]}
+    render(p) {
+      if ((p.lite > 1 || (p.mob && p.lite >= 1)) && !p.fresh && (p.frame & 1)) return;
+      p.pass(m, this.t)
+    },
+    dist() {return this.t.textures[2]}
   }
 }

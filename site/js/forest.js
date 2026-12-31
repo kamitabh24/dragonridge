@@ -646,11 +646,11 @@ export async function build({R,P,C,K,mods,Q}) {
       x = Math.min(1, Math.max(0, (x-a)/(b-a)));
       return x*x*(3-2*x)
     }
-  const LOD = {high:[30,60,12,23],medium:[24,50,9,17],low:[13,38,4,10],tiny:[8,29,0,6]}
+  const LOD = {high:[24,52,8,19],medium:[16,36,4,12],low:[8,24,0,5],tiny:[6,18,0,4]}
   api.update = (t,dt,st) => {
     const q = st?.q || 'high', lv = LOD[q] || LOD.high, o = api.lod || [], D0 = o[0] ?? lv[0], D1 = o[1] ?? lv[1], DN = o[2] ?? lv[2], DS = o[3] ?? lv[3],
-      b0 = q == 'tiny' ? 3 : 6, b1 = q == 'tiny' ? 6 : 12, keep = q == 'high' ? 1 : q == 'medium' ? .72 : q == 'low' ? .5 : .42, sk = api.skip || {}
-    if (two != (api.two ?? (q != 'low' && q != 'tiny'))) {
+      b0 = q == 'tiny' ? 3 : 6, b1 = q == 'tiny' ? 6 : 12, keep = q == 'high' ? .92 : q == 'medium' ? .58 : q == 'low' ? .35 : .26, sk = api.skip || {}
+    if (two != (api.two ?? (q == 'high'))) {
       two = !two;
       uOne.value = two ? 0 : 1;
       for (const p of[p0,p1,pn]) {
@@ -702,7 +702,7 @@ export async function build({R,P,C,K,mods,Q}) {
         if (nr < D1+5 || c.sp && nr < 700) NEAR.push(c);
         if (nr >= D1+5 && !sk.far && inside(dx, dy, dz, c.r))
           bulk(FAR, c.a, c.a+Math.ceil((c.b-c.a)*(keep+(1-keep)*ss(430, 240, c.d))*Math.max(.35, Math.min(1, SHR/c.d))))
-        if (nr < 430 && !sk.sh2 && inBox(c.x, c.y, c.z, o2, h2+c.r*.8))
+        if (nr < 430 && !sk.sh2 && q != 'low' && q != 'tiny' && inBox(c.x, c.y, c.z, o2, h2+c.r*.8))
           bulk(SQ2, c.a, c.a+Math.ceil((c.b-c.a)*keep*(1-.38*ss(190, 270, c.d))))
       }
       flush(FAR);

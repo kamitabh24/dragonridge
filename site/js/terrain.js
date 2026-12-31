@@ -117,7 +117,7 @@ if(cw<.995){
  // ---- granite: every block takes its own piece of the scan
  if(rk>.004){vec4 o=vec4(0.,0.,0.,1.),rb=vec4(.5);float kb=smoothstep(420.,300.,D);if(kd>.01&&kb>ign(gl_FragCoord.xy+11.)){vec2 q=abs(w-uDc.xy);bool c0=max(q.x,q.y)<100.;ivec2 i=clamp(ivec2(((c0?(w-uDc.xy)/256.:(w-uDc.zw)/1024.)+.5)*1024.),ivec2(0),ivec2(1023));float a=texelFetch(tCa,ivec3(i,c0?2:3),0).a;rb=fract(a*vec4(17.31,41.73,93.17,7.77)+.13);o=vec4(rb.xyz*vec3(7.3,3.1,5.7),rb.w<.5?1.:-1.);}
   float jn=1.,fk=smoothstep(.8,1.9,length(M1.xz)/M1.y)*smoothstep(170.,100.,D)*kd;
-  if(fk>.01&&uLq<1.5){vec3 Q=vec3(W.x*.857+W.z*.515,W.y,W.z*.857-W.x*.515),dl,d2;Q.y+=Q.x*.22-Q.z*.13;vec3 wa=vec3(vn(w*.23,21u)+vn(vec2(Q.x,W.y)*.21,26u),vn(w*.19,27u)*2.,vn(w*.23,22u)+vn(vec2(Q.z,W.y)*.21,28u))-1.;float e,e2;vec4 ra=vor((Q+wa*1.5)/vec3(4.7,3.,3.5),5u,.86,dl,e),rc=vor((Q+wa*.6+ra.xyz*9.)/vec3(1.55,1.,1.25),7u,.88,d2,e2);float wb=smoothstep(.24,.54,vn(vec2(w.x+W.y*.6,w.y-W.y*.5)*.13,25u));
+  if(fk>.01&&uLq<.85){vec3 Q=vec3(W.x*.857+W.z*.515,W.y,W.z*.857-W.x*.515),dl,d2;Q.y+=Q.x*.22-Q.z*.13;vec3 wa=vec3(vn(w*.23,21u)+vn(vec2(Q.x,W.y)*.21,26u),vn(w*.19,27u)*2.,vn(w*.23,22u)+vn(vec2(Q.z,W.y)*.21,28u))-1.;float e,e2=.5;vec4 ra=vor((Q+wa*1.5)/vec3(4.7,3.,3.5),5u,.86,dl,e),rc=uLq<.25?vor((Q+wa*.6+ra.xyz*9.)/vec3(1.55,1.,1.25),7u,.88,d2,e2):vec4(.5);float wb=uLq<.25?smoothstep(.24,.54,vn(vec2(w.x+W.y*.6,w.y-W.y*.5)*.13,25u)):0.;
    vec3 t=(ra.yzw-.5)*1.7+(rc.yzw-.5)*1.15*wb+dl/(length(dl)+.01)*(1.-smoothstep(0.,.13,e))*.7+d2/(length(d2)+.01)*(1.-smoothstep(0.,.16,e2))*.45*wb;M1=normalize(M1+vec3(t.x*.857-t.z*.515,t.y*.8,t.x*.515+t.z*.857)*fk);jn=mix(1.,mix(.35,1.,smoothstep(.01,.075,e))*mix(1.,mix(.5,1.,smoothstep(.01,.09,e2)),wb)*(.8+.4*ra.x),fk);o.xyz=mix(o.xyz,rc.xyz*vec3(7.3,3.1,5.7)*step(.3,wb)+ra.xyz*3.,step(.5,fk));}   // a steep face has too few samples in the relief map: its blocks and joints are worked out here, in space
   vec3 dN;granite(W,dWx,dWy,M1,o,rb,D,c,n,dN);float h2=ht(n);vec3 rN=normalize(M1+dN);
   c*=(1.+cx*.45)*jn;                                                                                                       // worn edges are paler, joints darker
@@ -136,7 +136,7 @@ alb=vec3(0.);ao=0.;ro=1.;N=vec3(0.,1.,0.);G=-uSunD;
 // ---- the forest from afar: round crowns with their own shade
 if(cw>.004){float cav=smoothstep(.15,.6,cvS);vec2 u=w/${TILE}.;float lo=max(0.,log2(D*${(1024/TILE/1300).toFixed(6)})),hh=0.;
  // walk the view ray through the crowns: trees stand upright and hide one another
- float pk=uLq>1.5?0.:smoothstep(2000.,1300.,D);if(pk>0.){vec3 d=-V;float k=dot(d,M)/M.y;k=min(k,-.02);float s0=max(10.5/k,-30.);float j=.5,pv=s0,ph=1.,s=s0,ns=floor(mix(14.,5.,smoothstep(200.,1100.,D))*(1.-.25*uLq));for(float i=0.;i<=ns;i++){s=s0*(1.-(i+j)/ns);if(s>0.)s=0.;vec2 q=(w+d.xz*s)/${TILE}.;vec4 e=textureLod(tCa,vec3(q,1.),lo);float hc=e.w*11.*step(fract(e.x*5.7+e.y*3.3),cn.a*1.05),g=s*k-hc;if(g<0.){float f=ph/(ph-g);s=mix(pv,s,f);break;}pv=s;ph=g;}
+ float pk=uLq>1.5?0.:smoothstep(2000.,1300.,D);if(pk>0.){vec3 d=-V;float k=dot(d,M)/M.y;k=min(k,-.02);float s0=max(10.5/k,-30.);float j=.5,pv=s0,ph=1.,s=s0,ns=floor(mix(10.,4.,smoothstep(200.,1100.,D))*max(.32,1.-.45*uLq));for(float i=0.;i<=ns;i++){s=s0*(1.-(i+j)/ns);if(s>0.)s=0.;vec2 q=(w+d.xz*s)/${TILE}.;vec4 e=textureLod(tCa,vec3(q,1.),lo);float hc=e.w*11.*step(fract(e.x*5.7+e.y*3.3),cn.a*1.05),g=s*k-hc;if(g<0.){float f=ph/(ph-g);s=mix(pv,s,f);break;}pv=s;ph=g;}
   u+=d.xz*s/${TILE}.*pk;}
  vec4 c0=textureLod(tCa,vec3(u,0.),lo),i0=textureLod(tCa,vec3(u,1.),lo);hh=i0.w;float ex=mix(1.,smoothstep(.04,.14,hh)*step(fract(i0.x*5.7+i0.y*3.3),cn.a*1.05),pk);
  vec3 cN=vec3(c0.x*2.-1.,0.,c0.y*2.-1.);cN.y=sqrt(max(.05,1.-dot(cN,cN)));cN=normalize(cN+M*mix(.55,.18,pk));
@@ -161,12 +161,12 @@ vec3 n=normalize(vec3(-s.x,1.,-s.y));float nv=max(.02,dot(n,V));vec3 R=reflect(-
 vec3 sky=env(R,.10+.36*R.y*R.y),rc=sky;float rv=1.,j=ign(gl_FragCoord.xy),hit=0.,t=1.+D*.006,pt=0.;
 // 1. the last picture
 vec3 o1=W-uPCp,sr=sky;float t0=t,te=0.;
-if(uSSR>.5){float g=pow(4200./t,1./26.);bool on=true;t*=mix(.8,1.25,j);int nS=uLq>1.5?13:26;if(uLq>1.5)g*=g;for(int i=0;i<nS;i++){vec3 q=o1+R*t;vec4 c=uPVr*vec4(q,1.);vec2 u=c.xy/c.w*.5+.5;if(c.w<=0.||any(lessThan(u,vec2(.002)))||any(greaterThan(u,vec2(.998)))){on=false;break;}
-  float l=length(q),z=textureLod(tPD,u,0.).b;if(z>0.&&z<l&&z>l-(t-pt)*1.4-1.2-.01*l){float a=pt,b=t;for(int k=0;k<5;k++){float m=(a+b)*.5;vec3 e=o1+R*m;vec4 d=uPVr*vec4(e,1.);float y=textureLod(tPD,d.xy/d.w*.5+.5,0.).b;if(y>0.&&y<length(e))b=m;else a=m;}
+if(uSSR>.5){int nS=uLq>.25?10:16;float g=pow(4200./t,1./float(nS));bool on=true;t*=mix(.8,1.25,j);for(int i=0;i<16;i++){if(i>=nS)break;vec3 q=o1+R*t;vec4 c=uPVr*vec4(q,1.);vec2 u=c.xy/c.w*.5+.5;if(c.w<=0.||any(lessThan(u,vec2(.002)))||any(greaterThan(u,vec2(.998)))){on=false;break;}
+  float l=length(q),z=textureLod(tPD,u,0.).b;if(z>0.&&z<l&&z>l-(t-pt)*1.4-1.2-.01*l){float a=pt,b=t;int nB=uLq>.25?3:4;for(int k=0;k<4;k++){if(k>=nB)break;float m=(a+b)*.5;vec3 e=o1+R*m;vec4 d=uPVr*vec4(e,1.);float y=textureLod(tPD,d.xy/d.w*.5+.5,0.).b;if(y>0.&&y<length(e))b=m;else a=m;}
    q=o1+R*b;c=uPVr*vec4(q,1.);u=c.xy/c.w*.5+.5;l=length(q);z=textureLod(tPD,u,0.).b;if(z>0.&&abs(z-l)<.6+(b-a)*3.+.012*l){vec2 e=min(u,1.-u);hit=smoothstep(0.,.05,min(e.x,e.y))*smoothstep(4200.,2600.,b);sr=min(textureLod(tPC,u,0.).rgb,vec3(30.));rv=1.-hit;te=b;break;}}
   pt=t;te=t;t*=g;}}
 // 2. the height map: steps as long as the free air under the ray allows
-if(hit<.98){t=max(2.+D*.01,te*.8);pt=te*.6;float ts=t;int nH=uLq>1.5?18:34;float kH=uLq>1.5?1.9:1.;for(int i=0;i<nH;i++){vec3 q=W+R*t;if(q.y>1000.||t>13000.)break;float cn=q.y<900.?canopyMap(q.xz).a:0.,h=hT(q.xz)+7.*cn*smoothstep(20.,70.,t);float f=q.y-h;if(f<0.){float a=pt,b=t;for(int k=0;k<6;k++){float m=(a+b)*.5;vec3 p=W+R*m;if(p.y<hT(p.xz)+7.*cn*smoothstep(20.,70.,m))b=m;else a=m;}t=b;q=W+R*t;vec3 l=lakeLand(q,R,t);float tt=t+D*.3;vec3 hz=env(normalize(vec3(R.x,.05,R.z)),.7);l=mix(l,hz,1.-exp(-tt*.00011));rc=l;rv=0.;break;}pt=t;t+=max(2.+t*.085*kH,f*.62*kH);}}
+if(hit<.98){t=max(2.+D*.01,te*.8);pt=te*.6;float ts=t;int nH=uLq>.85?10:uLq>.25?14:22;float kH=uLq>.85?2.4:uLq>.25?1.8:1.3;int nB=uLq>.85?2:uLq>.25?3:4;for(int i=0;i<22;i++){if(i>=nH)break;vec3 q=W+R*t;if(q.y>1000.||t>13000.)break;float cn=q.y<900.?canopyMap(q.xz).a:0.,h=hT(q.xz)+7.*cn*smoothstep(20.,70.,t);float f=q.y-h;if(f<0.){float a=pt,b=t;for(int k=0;k<4;k++){if(k>=nB)break;float m=(a+b)*.5;vec3 p=W+R*m;if(p.y<hT(p.xz)+7.*cn*smoothstep(20.,70.,m))b=m;else a=m;}t=b;q=W+R*t;vec3 l=lakeLand(q,R,t);float tt=t+D*.3;vec3 hz=env(normalize(vec3(R.x,.05,R.z)),.7);l=mix(l,hz,1.-exp(-tt*.00011));rc=l;rv=0.;break;}pt=t;t+=max(2.+t*.085*kH,f*.62*kH);}}
 rc=mix(rc,sr,hit);
 float F=.02+.98*pow(1.-nv,5.);F=mix(F,F*.9,.3);
 // body of the water: green-grey, the gravel of the bed shows through at the edge
@@ -617,8 +617,8 @@ void main(){const float n=32.;vec2 p=vU*n,b=floor(p);float H=0.;vec4 I=vec4(.5,.
     update = (t,dt,st) => {
       if (st && st.q !== lq) {
         lq = st.q;
-        uLq.value = lq == 'tiny' ? 2 : lq == 'low' ? 1 : 0;
-        for (let i = 0;i < 10;i++) uRL.value[i] = RR[i] = RL[i]*(lq == 'tiny' ? .5 : lq == 'low' ? .6 : 1)
+        uLq.value = lq == 'tiny' ? 2 : lq == 'low' ? 1 : lq == 'medium' ? .5 : 0;
+        for (let i = 0;i < 10;i++) uRL.value[i] = RR[i] = RL[i]*(lq == 'tiny' ? .34 : lq == 'low' ? .42 : lq == 'medium' ? .68 : .90)
       }
       C.updateMatrixWorld();
       pm.multiplyMatrices(C.projectionMatrix, C.matrixWorldInverse);
@@ -658,7 +658,7 @@ void main(){const float n=32.;vec2 p=vU*n,b=floor(p);float H=0.;vec4 I=vec4(.5,.
       uFo.value = FO_ && cV && mods?.forest ? 1 : 0;
       uL.tPC.value = P.h0.textures[0];
       uL.tPD.value = P.geo.textures[1];
-      uL.uSSR.value = P.fresh || !P.pvr || !P.cp ? 0 : 1;
+      uL.uSSR.value = P.fresh || !P.pvr || !P.cp || lq == 'low' || lq == 'tiny' || (P.mob && lq == 'medium') ? 0 : 1;
       if (P.pvr) {
         uL.uPVr.value.copy(P.pvr);
         if (P.pj2)

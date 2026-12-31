@@ -97,10 +97,11 @@ function applyGrade() {
   const mode = opt('grade', 'hyperreal'), md = MOODS[opt('mood', 'sunrise')] || MOODS.sunrise;
   const p = GRADES[mode] || GRADES.hyperreal;
   const u = P.fin.uniforms;
-  u.uG.value.set(Math.max(.02, p.g[0] + md.bl), p.g[1], p.g[2] * md.sat, p.g[3]);
+  const blAmt = (P.lite > 1 || (P.mob && P.lite >= 1)) ? 0 : Math.max(.02, p.g[0] + md.bl);
+  u.uG.value.set(blAmt, p.g[1], p.g[2] * md.sat, p.g[3]);
   u.uSh.value.set(p.sh[0] * md.sh[0], p.sh[1] * md.sh[1], p.sh[2] * md.sh[2], 1);
   u.uHi.value.set(p.hi[0] * md.hi[0], p.hi[1] * md.hi[1], p.hi[2] * md.hi[2], 1);
-  u.uClarity.value = P.lite > 2 ? 0 : p.clarity;
+  u.uClarity.value = P.lite > 1 ? 0 : p.clarity;
   u.uVib.value = p.vib;
   u.uShp.value = p.shp;
   U.uE.value = md.e;
@@ -127,28 +128,39 @@ function applyLivery() {
   mods.rider?.setLivery?.(lv.paint, lv.jersey, lv.custom);
 }
 
-const LEVEL = {high:{s:.92,v:26,c:64},medium:{s:.75,v:20,c:52},low:{s:.58,v:12,c:36},tiny:{s:.5,v:9,c:28}}, QI = ['high','medium','low','tiny']   // v: steps through the mist, c: through the clouds
+const IS_MOB = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || matchMedia('(pointer:coarse)').matches;
+const LEVEL = {
+  high:   { s:.82, v:18, c:40, osc:.96, maxP:1920*1080, dpr:1.15, sh:[1536,1024,1024], pn:5, ao:10 },
+  medium: { s:.70, v:10, c:24, osc:.86, maxP:1440*810,  dpr:1.00, sh:[1024,768,512],   pn:3, ao:5  },
+  low:    { s:.62, v:6,  c:14, osc:.76, maxP:1152*648,  dpr:1.00, sh:[512,512,512],    pn:1, ao:0  },
+  tiny:   { s:.52, v:5,  c:12, osc:.66, maxP:960*540,   dpr:1.00, sh:[512,512,512],    pn:1, ao:0  }
+}, LEVEL_MOB = {
+  high:   { s:.76, v:10, c:24, osc:.90, maxP:1152*648,  dpr:1.10, sh:[1024,512,512],   pn:3, ao:5  },
+  medium: { s:.68, v:6,  c:16, osc:.82, maxP:960*540,   dpr:1.00, sh:[512,512,512],    pn:1, ao:0  },
+  low:    { s:.58, v:5,  c:12, osc:.74, maxP:854*480,   dpr:1.00, sh:[512,512,512],    pn:1, ao:0  },
+  tiny:   { s:.50, v:4,  c:10, osc:.64, maxP:768*432,   dpr:1.00, sh:[512,512,512],    pn:1, ao:0  }
+}, getCfg = q => ((IS_MOB || ui.touchMode) ? LEVEL_MOB : LEVEL)[q] || LEVEL.high, QI = ['high','medium','low','tiny']   // v: steps through the mist, c: through the clouds
 // steps of the automatic quality: [share of the full sharpness that is drawn, amount of detail, size of the finished picture, cost for the graphics card]. The picture is always rebuilt to its finished size
 // det: least index in QI, raised when the processor is the slow part
 const STEPS = [
-  [1,'high',1,1],
-  [.9,'high',1,.93],
-  [.82,'high',1,.87],
-  [.75,'high',1,.82],
-  [.68,'high',1,.77],
-  [.62,'high',1,.72],
-  [.66,'medium',1,.63],
-  [.58,'medium',1,.57],
-  [.58,'low',1,.46],
-  [.5,'low',1,.41],
-  [.6,'tiny',.75,.24],
-  [.56,'tiny',.667,.19]
+  [.86,'high',1.00,1.00],
+  [.80,'high',.96,.88],
+  [.72,'high',.94,.76],
+  [.66,'high',.90,.66],
+  [.74,'medium',.88,.50],
+  [.66,'medium',.84,.42],
+  [.58,'medium',.80,.35],
+  [.68,'low',.78,.24],
+  [.60,'low',.75,.19],
+  [.54,'low',.72,.15],
+  [.54,'tiny',.68,.12],
+  [.48,'tiny',.62,.09]
 ];
 let lv = -1, top = 0, det = 0, osc = 1
 const first = () => {
-  const k = Math.sqrt(1920*1200/(W*Hh));
+  const k = Math.sqrt(1920*1080/(W*Hh));
   const base = Math.max(0, STEPS.findIndex(a => a[0] <= k+.03));
-  return ui.touchMode ? Math.max(base, 6) : base
+  return (IS_MOB || ui.touchMode) ? Math.max(base, 5) : base
 }
 function quality() {
   const g = Q.get('q') || opt('graphics', 'auto');
@@ -163,24 +175,35 @@ function quality() {
     if (det > QI.indexOf(st.q)) st.q = QI[det]
   } else {
     st.q = LEVEL[g] ? g : 'high';
-    scale = LEVEL[st.q].s;
-    osc = st.q == 'tiny' ? .75 : 1;
+    const c0 = getCfg(st.q);
+    scale = c0.s;
+    osc = c0.osc;
     lv = -1
   }
+  P.mob = (IS_MOB || ui.touchMode) ? 1 : 0;
+  const lvCfg = getCfg(st.q);
   scale = cl(scale*cl(+opt('scale', 1) || 1, .4, 1), .4, 1);
   if (Q.has('rs')) scale = +Q.get('rs');
-  P.vol.uniforms.uVN.value = LEVEL[st.q].v;
-  P.sky.uni.uCW.value = LEVEL[st.q].c;
   P.lite = QI.indexOf(st.q);
-  P.shadowSize(P.lite > 1 ? 1024 : 2048);
-  U.uPN.value = P.lite > 2 ? 4 : P.lite > 1 ? 6 : 8;
+  P.vol.uniforms.uVN.value = lvCfg.v;
+  P.sky.uni.uCW.value = lvCfg.c;
+  P.shadowSize(lvCfg.sh[0], lvCfg.sh[1], lvCfg.sh[2]);
+  U.uPN.value = lvCfg.pn;
+  P.ao.uniforms.uAOn.value = lvCfg.ao;
+  P.comp.uniforms.uAO.value = lvCfg.ao >= 8 ? 1 : lvCfg.ao > 0 ? .65 : 0;
+  const fastPost = (P.lite > 1 || (P.mob && P.lite > 1)) ? 2 : (P.lite == 1 || P.mob) ? 1 : 0;
+  P.taa.uniforms.uFast.value = fastPost;
+  P.fin.uniforms.uFast.value = fastPost;
   applyGrade();
   size();
   ui.fps?.(null, st.q, st.auto);
   if (shm > 0) sharp()
 }
 function size(only) {
-  const px = Math.min(devicePixelRatio || 1, ui.touchMode ? 1.25 : 1.5)*osc, w = innerWidth*px, h = innerHeight*px, k = Math.min(1, Math.sqrt(2560*1440/(w*h)));
+  const lvCfg = getCfg(st.q);
+  const maxDpr = ui.touchMode ? Math.min(lvCfg.dpr, 1.1) : lvCfg.dpr;
+  const px = Math.min(devicePixelRatio || 1, maxDpr)*osc, w = innerWidth*px, h = innerHeight*px;
+  const k = Math.min(1, Math.sqrt(lvCfg.maxP/(w*h)));
   W = Math.max(320, Math.round(w*k/2)*2);
   Hh = Math.max(180, Math.round(h*k/2)*2);
   const c = R.domElement;
@@ -1220,7 +1243,8 @@ const mark = n => console.log('mark', n, Math.round(performance.now())+'ms');
 let SH = null, shm = -1
 function sharp() {
   if (!window.READY || SH || Q.get('sharp') === '0') return;
-  const m = +Q.get('tmax') || (P.lite > 1 ? 1024 : 0);
+  if (IS_MOB && P.lite > 1 && !Q.has('tmax')) return;
+  const m = +Q.get('tmax') || (IS_MOB ? (P.lite == 1 ? 512 : 1024) : (P.lite > 1 ? 1024 : 0));
   if (shm == 0 || shm > 0 && m && m <= shm) return;
   shm = m;
   SH = sharpen({R,max:m});

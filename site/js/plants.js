@@ -404,8 +404,8 @@ export async function build({R,P,Q,mods={},ride}) {
     const q = st.q || 'high', c = st.cam;
     if (q !== lq) {
       lq = q;
-      api.sh = q == 'tiny' ? 0 : 2;
-      const k = api.k = q == 'high' ? 1 : q == 'medium' ? .75 : q == 'low' ? .46 : .34;
+      api.sh = (q == 'low' || q == 'tiny') ? 0 : q == 'medium' ? 1 : 2;
+      const k = api.k = q == 'high' ? .88 : q == 'medium' ? .56 : q == 'low' ? .30 : .22;
       for (const[m,sp,ln]of MS) {
         m.uniforms.uL.value = sp.L*k;
         if (ln) m.uniforms.uLen.value = sp.len*k

@@ -1,5 +1,6 @@
 // scanned surfaces: load(id) -> {c:albedo (sRGB), n: rg normal, b roughness, a height .25..1}. Cached, repeat, mipmaps, anisotropy.
 import * as T from 'three'
+const IS_MOB = typeof navigator !== 'undefined' && (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || (typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches));
 const L = new T.ImageBitmapLoader().setOptions({imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'}), M = new Map()
 // The page opens with a small copy of every picture (assets/lo: a quarter of the size, averaged exactly like the mips). sharpen() brings the full ones afterwards
 const REG = [], LO = u => u.replace('assets/', 'assets/lo/'), ID = u => u.replace(/^assets\/|\.webp$/g, '')
@@ -17,7 +18,7 @@ const one = (u,srgb) => {
     t.generateMipmaps = true;
     t.minFilter = T.LinearMipmapLinearFilter;
     t.magFilter = T.LinearFilter;
-    t.anisotropy = 8;
+    t.anisotropy = IS_MOB ? 2 : 8;
     t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace;
     t.needsUpdate = true;
     REG.push({id:ID(u),t,flip:1,full});
@@ -41,7 +42,7 @@ const ORDER = [
 ]
 // sharpen({R}) after the menu is open: one full picture after another is fetched and unpacked in a worker, sent to the graphics card in strips (budget = milliseconds of a frame), gets its mips in a frame of its own and takes the place of the small one.
 // max = greatest width (weak card: 1024), order = beginnings of names. Resolves when all is done; a picture that does not arrive stays small. Can be called again with a greater max. .stop() ends it early
-export function sharpen({R,order=ORDER,budget=2,max=0,onProgress}={}) {
+export function sharpen({R,order=ORDER,budget=IS_MOB?1.1:2,max=0,onProgress}={}) {
   const gl = R.getContext(), st = R.state, G2 = gl.TEXTURE_2D, GA = gl.TEXTURE_2D_ARRAY,
     rank = r => {
       const i = order.findIndex(p => r.id.startsWith(p));
