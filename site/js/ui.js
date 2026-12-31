@@ -1335,7 +1335,10 @@ export function makeUI({towers=TOWERS,totalKm=3.4,map=null}={}) {
       return el('div', 'bd-card' + (ok ? ' on' : ''), el('i', '', ok ? '★' : '☆'), el('div', '', el('b', '', title), el('small', '', desc)));
     }));
   }
-  function initV8({ sectors=[], badgeDefs=[], badges=[] }={}) {
+  function initV8({ sectors, badgeDefs, badges }={}) {
+    sectors = Array.isArray(sectors) ? sectors : [];
+    badgeDefs = Array.isArray(badgeDefs) ? badgeDefs : [];
+    badges = Array.isArray(badges) ? badges : [];
     badgeDefsList = badgeDefs;
     badgeList = badges;
     const mkBtn = s => {

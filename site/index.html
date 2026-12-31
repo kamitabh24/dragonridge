@@ -174,6 +174,11 @@ html[data-s=load] #dev-credit,html[data-s=menu] #dev-credit,html[data-s=pause] #
   #pc{font-size:.92rem}
   #dev-credit{right:auto;left:var(--m);bottom:max(10px,env(safe-area-inset-bottom));font-size:.7rem}
 }
+/* v17-bg-polish */
+#bg{background:radial-gradient(90% 58% at 24% 55%,rgba(255,156,72,.52),rgba(110,64,132,.26) 46%,transparent 78%),linear-gradient(#070c18,#141d35 35%,#3b2d4d 58%,#1d1a28 78%,#080b12)}
+#bg img{filter:brightness(.62) contrast(1.14) saturate(1.18)}
+.brand-kicker{border-color:rgba(72,245,255,.42);color:#8ff8ff}
+.brand-kicker i{background:linear-gradient(135deg,#48f5ff,#ffbe6b);box-shadow:0 0 10px rgba(72,245,255,.9)}
 </style>
 </head>
 <body>
@@ -191,7 +196,7 @@ html[data-s=load] #dev-credit,html[data-s=menu] #dev-credit,html[data-s=pause] #
 </div>
 <div id="ui">
  <div id="home">
-  <div class="brand-kicker"><i></i><span>SUNRISE MOUNTAIN WALL MTB · 3.4 KM</span></div>
+  <div class="brand-kicker"><i></i><span>APEX ALPINE WALL · 3.4 KM</span></div>
   <h1 aria-label="Dragon Ridge"><span>D<i>R</i>A<i>G</i>O<i>N</i></span> <span class="rg-accent">R<i>I</i>D<i>G</i>E</span></h1>
   <div class="sl">
    <div id="ld" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
@@ -211,7 +216,7 @@ html[data-s=load] #dev-credit,html[data-s=menu] #dev-credit,html[data-s=pause] #
  </div>
 </div>
 <div id="boot-hud" aria-hidden="true">
-  <div class="boot-top"><span>TELEMETRY BOOT</span><span class="boot-live"><i></i>SYNC</span></div>
+  <div class="boot-top"><span>APEX BOOT</span><span class="boot-live"><i></i>SYNC</span></div>
   <div class="boot-grid">
     <div class="boot-cell"><small>COURSE</small><b>3.4 KM</b></div>
     <div class="boot-cell"><small>DATA</small><b id="boot-mb">0.0 MB</b></div>
@@ -249,7 +254,7 @@ window.__L = (() => {
     "lo/tex/forest_floor_n.webp","lo/tex/forest_floor_c.webp","forest/lift.bin"
   ]
   const MODS = [
-    "js/main.js?v=16","js/core.js","js/sky.js","vendor/three.module.js?v=187","js/ride.js","js/pilot.js","js/ui.js",
+    "js/main.js?v=17","js/core.js","js/sky.js","vendor/three.module.js?v=187","js/ride.js","js/pilot.js","js/ui.js",
     "js/track.js","js/tick.js","js/pak.js","js/wall.js","js/route_check.js","js/tex.js","js/plants.js",
     "js/towers.js","js/terrain.js","js/loose.js","js/masonry.js","js/forest.js","vendor/three.core.js",
     "js/rider.js","js/plants_geo.js","js/life.js","js/wall_wood.js","js/phys.js","js/towers_mat.js","js/crash.js",
@@ -474,7 +479,7 @@ window.__L = (() => {
   return{go,done,say,hush,words,cur,at,early,urls,get bytes() {return n},get info() {return{n,known,rate,left,s,v}}}
 })()
 </script>
-<link rel="stylesheet" href="css/ui.css?v=16">
+<link rel="stylesheet" href="css/ui.css?v=17">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js?v=187"}}</script>
 <script>
 // Can this machine ride at all? Then load the game.
@@ -483,7 +488,7 @@ window.__L = (() => {
   const load = () => {
     L.hush();
     L.early();
-    (window.BOOT || (() => import('./js/main.js?v=16')))().catch(e => {
+    (window.BOOT || (() => import('./js/main.js?v=17')))().catch(e => {
       console.error(e);
       L.say('The game did not load.', e?.message || 'Check your connection and try again.', [['Reload',() => location.reload()]])
     })

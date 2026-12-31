@@ -625,7 +625,7 @@ function unlockBadge(id) {
   try { localStorage.setItem('wall.badges', JSON.stringify([...badges])) } catch (e) {}
   ui.badge?.(def[1], def[2], [...badges]);
 }
-ui.initV8?.({ sectors: SECTORS.map(s => ({ id:s.id, cat:s.cat, name:s.name, sub:s.sub })), badgeDefs: BADGE_DEFS, badges: [...badges] });
+
 
 // ------------------------------------------------------------------ modes
 function mode(m) {
@@ -1427,6 +1427,7 @@ async function boot() {
   release();
   if (lost) return;
   mark('menu');
+  ui.initV8?.({ sectors: SECTORS.map(s => ({ id:s.id, cat:s.cat, name:s.name, sub:s.sub })), badgeDefs: BADGE_DEFS, badges: [...badges] });
   ui.load(1);
   mode('menu');
   window.READY = true;
