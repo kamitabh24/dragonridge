@@ -60,7 +60,7 @@ export async function stones({root,K,height,plain,rock,wallD,uni,decl,LAKE,LK,ti
     z0 = Math.min(z0, o.z);
     z1 = Math.max(z1, o.z)
   }
-  const G = 6.5, W = 185, gaps = (K.GAPS || []).map(g => K.at((g.a+g.b)/2, 0)), end = K.at(K.LEN-1, 0), yard = K.at(1750, 0);
+  const G = 6.5, W = 185, gaps = (K.GAPS || []).map(g => K.at((g.a+g.b)/2, 0)), end = K.at(K.LEN-1, 0), yard = K.at(K.zone('yard').a, 0);
   let c = 0
   for (let z = z0-W;z < z1+W;z += G) {
     await tick();

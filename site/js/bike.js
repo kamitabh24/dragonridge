@@ -38,7 +38,7 @@ else{mat4 A=uB[b];if(aB.z>.5)A=A*(1.-aB.z/255.)+uB[int(aB.y+.5)]*(aB.z/255.);
   vec2 e=p.yz-vec2(${x.R.split(',').slice(1).join()});float r=length(e),i=clamp(floor((p.x-.0325)/.0033+.5),0.,11.),t=cn[int(i)]*.0020213;if(k>0.&&abs(r-t)<.0062){p.yz+=e/r*(t-r)*k;p.x+=(p.x-.0325-.0033*i)*.65*k;}}     // far away or edge-on the teeth are thinner than a pixel: they melt into plain discs that touch each other
 #endif
  p=(A*vec4(p,1.)).xyz;n=normalize(mat3(A)*n);}`
-const FD = (x) => `in vec4 vM;in vec3 vR,vQ;in float vCv;uniform sampler2D tBd,tBk,tBm;uniform vec4 uSp,uGd;uniform vec3 uAx;     // uSp.x = how fast the wheel turns, rad/s; uAx = to the right of the bike, in the world
+const FD = (x) => `in vec4 vM;in vec3 vR,vQ;in float vCv;uniform sampler2D tBd,tBk,tBm;uniform vec4 uSp,uGd;uniform vec3 uAx,uPaint;     // uSp.x = how fast the wheel turns, rad/s; uAx = to the right of the bike, in the world
 float pw;vec3 dX,dY,gX,gY;     // size of a pixel on the surface, set first thing in the shader
 // turned metal: the light of the sun gathers in two fans across a disc. e = from its centre outwards, in the frame of the part
 float fan(vec3 e){vec3 t=vec3(0.,-e.z,e.y);float d=dX.y*dY.z-dX.z*dY.y;if(abs(d)<1e-13)return .4;vec3 w=normalize(gX*(t.y*dY.z-t.z*dY.y)/d+gY*(dX.y*t.z-dX.z*t.y)/d);float h=dot(w,normalize(normalize(-vP)+uSunD));return exp(-h*h*22.);}
@@ -78,7 +78,7 @@ if(m==0||m==16){ // paint under clear coat
    float hb=dcl(p,vec3(0.,.8950,-.372),vec3(-1.,0.,0.),U_,vec2(.040,.040),vec4(640.,576.,384.,384.))*step(.4,-q.z);w=mix(w,0.,hb);
    float z2=p.z*.4055+p.y*.914;w=max(w,aa(abs(z2-.735)-.0070)*step(.24,p.z)*step(.55,p.y));}
   else{w=B==1?aa(abs(p.z-.505)-.006)+aa(abs(p.z-.523)-.0018):aa(p.z-.372);w=max(w,B==1?dcl(p,vec3(0.,.3765,.405),vec3(0.,.0,-1.)*sd,vec3(0.,1.,0.),vec2(.110,.0190),vec4(1408.,128.,440.,128.))*smoothstep(.45,.7,q.x*sd):0.);w=sat(w);}
-  vec3 rd=vec3(.235,.0052,.0040)*(.62+.38*smoothstep(.10,.75,nv));if(pw<.0004)rd*=1.+(h31(floor(p*3300.))-.5)*1.1*smoothstep(.0004,.00015,pw);bas=mix(rd,WH,w);met*=1.-w;
+  vec3 rd=uPaint*(.62+.38*smoothstep(.10,.75,nv));if(pw<.0004)rd*=1.+(h31(floor(p*3300.))-.5)*1.1*smoothstep(.0004,.00015,pw);bas=mix(rd,WH,w);met*=1.-w;
   // rubber guards: under the down tube, on top of the right chain stay
   float g=0.;if(B==0){float nn=dot(q,E2),of=dot(p-vec3(0.,.565,-.033),E2);g=smoothstep(-.60,-.64,nn)*(1.-aa(p.z+.03))*step(of,.0);}
   else if(B==1&&p.x>0.)g=smoothstep(.50,.56,q.y)*aa(abs(p.z-.36)-.095);
@@ -245,7 +245,7 @@ export async function build({K,R,wheelMov=false}={}) {   // wheelMov: give the w
     }
   }
   const cv = R?.domElement || globalThis.document?.querySelector('canvas'), uB = Array.from({length:20}, () => new T.Matrix4),
-    shared = {uB:val(uB),uPa:val(PA),uCn,tBd:val(tBd),tBk:val(tBk),tBm:val(tBm),uAx:val(new T.Vector3(1,0,0))},
+    shared = {uB:val(uB),uPa:val(PA),uCn,tBd:val(tBd),tBk:val(tBk),tBm:val(tBm),uAx:val(new T.Vector3(1,0,0)),uPaint:val(new T.Vector3(.235,.0052,.0040))},
     FR_ = FR(con),
     mk = () => mat({vdecl:VD,vert:VS(con),decl:FD(con),frag:FR_,uni:{...shared,uSp:val(new T.Vector4(0,2/900,.0085,0)),uGd:val(new T.Vector4(0,1,0,1))}})
   const root = new T.Group;
@@ -435,6 +435,6 @@ export async function build({K,R,wheelMov=false}={}) {   // wheelMov: give the w
   pose();
   return{
     root,pose,grips:[gL,gR],pedals:[pL,pR],saddle:sa,steer:stO,levers:[lL,lR],fingers:[fL,fR],wheels:[wF,wR],
-    body:bd,info:{tris:body.geometry.index.count/3+2*gw.index.count/3,links:nL}
+    body:bd,setPaint(r,g,b){shared.uPaint.value.set(r,g,b)},info:{tris:body.geometry.index.count/3+2*gw.index.count/3,links:nL}
   }
 }

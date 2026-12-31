@@ -116,7 +116,7 @@ html[data-s=load] #dev-credit,html[data-s=menu] #dev-credit,html[data-s=pause] #
 </div>
 <div id="ui">
  <div id="home">
-  <div class="brand-kicker"><i></i><span>SUNRISE MOUNTAIN WALL MTB · 1.8 KM</span></div>
+  <div class="brand-kicker"><i></i><span>SUNRISE MOUNTAIN WALL MTB · 3.4 KM</span></div>
   <h1 aria-label="Dragon Ridge"><span>D<i>R</i>A<i>G</i>O<i>N</i></span> <span class="rg-accent">R<i>I</i>D<i>G</i>E</span></h1>
   <div class="sl">
    <div id="ld" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div><span id="pc" aria-hidden="true"><i></i></span><span id="wd"><span class="on">Waking up</span><span></span></span></div><div id="ld-bar"><i></i></div><p id="lt">PC: WASD + Space + Mouse · Mobile: Multi-Touch &amp; Swipe</p></div>
@@ -154,14 +154,14 @@ window.__L = (() => {
     "lo/tex/forest_floor_n.webp","lo/tex/forest_floor_c.webp","forest/lift.bin"
   ]
   const MODS = [
-    "js/main.js?v=3","js/core.js","js/sky.js","vendor/three.module.js?v=187","js/ride.js","js/pilot.js","js/ui.js",
+    "js/main.js?v=11","js/core.js","js/sky.js","vendor/three.module.js?v=187","js/ride.js","js/pilot.js","js/ui.js",
     "js/track.js","js/tick.js","js/pak.js","js/wall.js","js/route_check.js","js/tex.js","js/plants.js",
     "js/towers.js","js/terrain.js","js/loose.js","js/masonry.js","js/forest.js","vendor/three.core.js",
     "js/rider.js","js/plants_geo.js","js/life.js","js/wall_wood.js","js/phys.js","js/towers_mat.js","js/crash.js",
     "js/wall_far.js","js/towers_life.js","js/wall_mat.js","js/bike.js","js/wall_gen.js","js/terrain_rock.js",
     "js/wall_brick.js","js/forest_geo.js","js/terrain_stones.js","js/forest_foot.js","js/plants_place.js",
     "js/terrain_worker.js","js/pak_w.js","js/plants_worker.js","js/towers_geo.js","js/wall_worker.js",
-    "js/multi.js"
+    "js/multi.js","js/ghost.js","js/fx_overlay.js"
   ]
   const D = document, $ = i => D.getElementById(i), H = D.documentElement,
     PR = [
@@ -373,7 +373,7 @@ window.__L = (() => {
   return{go,done,say,hush,words,cur,at,early,urls,get bytes() {return n},get info() {return{n,known,rate,left,s,v}}}
 })()
 </script>
-<link rel="stylesheet" href="css/ui.css?v=3">
+<link rel="stylesheet" href="css/ui.css?v=11">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js?v=187"}}</script>
 <script>
 // Can this machine ride at all? Then load the game.
@@ -382,7 +382,7 @@ window.__L = (() => {
   const load = () => {
     L.hush();
     L.early();
-    (window.BOOT || (() => import('./js/main.js?v=3')))().catch(e => {
+    (window.BOOT || (() => import('./js/main.js?v=11')))().catch(e => {
       console.error(e);
       L.say('The game did not load.', 'Check your connection and try again.', [['Reload',() => location.reload()]])
     })

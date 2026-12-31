@@ -102,8 +102,8 @@ const VD = n => `in vec3 aT1,aT2,aN1,aN2;in vec4 aK;uniform float uFx[${n}];unif
 const VS = `{ivec4 j=ivec4(skinIndex+.5);float f=dot(skinWeight,vec4(uFx[j.x],uFx[j.y],uFx[j.z],uFx[j.w])),a=max(f,0.),b=max(-f,0.);vec3 q=p;p+=(aT1*a+aT2*b)*.125;n=normalize(n+2.*(aN1*a+aN2*b));
 float k=aK.x;if(k>.004){float t=uFt,s=q.z*9.+abs(q.x)*4.-q.y*5.,h=q.x*13.+q.y*7.;float w=sin(s-t*17.+1.3*sin(h+t*5.1))*.55+sin(s*2.3+h*.7-t*31.)*.30+sin(s*4.6-h*1.4-t*53.+2.*sin(h*.6))*.15;p+=n*(k*(uFl.x*.0105*w+uFl.y*.012*(.6+.4*sin(h*.5+t*3.))));float g=cos(s-t*17.+1.3*sin(h+t*5.1))*.55*9.+cos(s*2.3+h*.7-t*31.)*.3*20.;n=normalize(n-vec3(.35*sign(q.x),-.45,.8)*g*.0105*uFl.x*k*.8);}
 vK=vec3(aK.x,aK.y,f);}`
-const FD = `in vec3 vK;uniform sampler2D tRc,tRn,tRm,tRf;`
-const FR = `vec4 c=texture(tRc,vU),m=texture(tRm,vU);vec3 n=texture(tRn,vU).xyz;alb=c.rgb;ro=n.z;vec3 t=vec3(n.xy*2.-1.,0.);t.xy-=.004;t.z=sqrt(max(.05,1.-dot(t.xy,t.xy)));
+const FD = `in vec3 vK;uniform sampler2D tRc,tRn,tRm,tRf;uniform vec3 uJersey;uniform float uLivery;`
+const FR = `vec4 c=texture(tRc,vU),m=texture(tRm,vU);vec3 n=texture(tRn,vU).xyz;alb=c.rgb;if(uLivery>.5){float rMask=smoothstep(.08,.24,alb.r-max(alb.g,alb.b))*smoothstep(.12,.30,alb.r);alb=mix(alb,uJersey*(.38+.92*alb.r),rMask);}ro=n.z;vec3 t=vec3(n.xy*2.-1.,0.);t.xy-=.004;t.z=sqrt(max(.05,1.-dot(t.xy,t.xy)));
 float D=length(vP),nv=sat(dot(G,normalize(-vP))),cl=smoothstep(.12,.30,m.g);vec2 w=vU*3.2,fw=fwidth(w);float px=max(fw.x,fw.y);
 if(cl>0.){t.xy=mix(t.xy,texture(tRf,vU).xy*2.-1.004,clamp(vK.z,0.,1.));t.z=sqrt(max(.05,1.-dot(t.xy,t.xy)));float ny=smoothstep(.45,.58,m.g)*(1.-smoothstep(.78,.90,m.g)),dn=smoothstep(.80,.92,m.g),kn=1.-max(ny,dn);
  float f1=1.-smoothstep(.0007,.0022,px),f2=1.-smoothstep(.0004,.0011,px);vec2 g=abs(fract(w/.0062)-.5);float rs=max(smoothstep(.40,.47,g.x),smoothstep(.40,.47,g.y));                        // rip-stop
@@ -150,7 +150,7 @@ export async function build({K,P,Q,R}={}) {
   G.setIndex(new T.BufferAttribute(g.raw(PR.indices),1));
   G.boundingSphere = new T.Sphere(V(0, 1.1, 0),1.6)
   const fx = new Float32Array(NB),
-    U = {uFx:{value:fx},uFl:{value:new T.Vector4},uFt:{value:0},tRc:{value:tc},tRn:{value:tn},tRm:{value:tm},tRf:{value:tf}},
+    U = {uFx:{value:fx},uFl:{value:new T.Vector4},uFt:{value:0},uJersey:{value:new T.Vector3(.72,.06,.05)},uLivery:{value:0},tRc:{value:tc},tRn:{value:tn},tRm:{value:tm},tRf:{value:tf}},
     mesh = new T.SkinnedMesh(G,mat({vdecl:VD(NB),vert:VS,decl:FD,frag:FR,uni:U,side:T.DoubleSide}));
   mesh.name = 'riderBody';
   mesh.frustumCulled = false;
@@ -1120,7 +1120,20 @@ export async function build({K,P,Q,R}={}) {
   let dm = PM[qp] || (DEMO[qp] ? qp : 'coast'), dt0 = 0;
   const api = {
     root,mesh,bones,bike:bk,pose,ragdollInfo,applyRagdoll,endRagdoll,demo,moving:[...mv,bk.root],parts,S,O,F,ix,
-    state:Z0,st,info:{triangles:G.index.count/3,bones:NB},setDemo(n) {
+    state:Z0,st,info:{triangles:G.index.count/3,bones:NB},
+    setFpv(on) {
+      for (let i = 0; i < parts.length; i++) parts[i].visible = on ? (i > 2) : true;
+    },
+    headWorld(out) {
+      const hi = ix.head ?? 5;
+      return out.copy(O[hi]).add(V(0, .14, -.16)).applyMatrix4(root.matrixWorld);
+    },
+    setLivery(paint, jersey, custom) {
+      bk.setPaint?.(paint[0], paint[1], paint[2]);
+      U.uJersey.value.set(jersey[0], jersey[1], jersey[2]);
+      U.uLivery.value = custom ? 1 : 0;
+    },
+    setDemo(n) {
       dm = n;
       dt0 = 0
     },

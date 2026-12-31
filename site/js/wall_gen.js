@@ -629,7 +629,7 @@ export function generate({ground=null,gaps=null,only=null,log=() => {}}={}) {
     return y < -500 ? K.axisY(s) : y
   }
   const DR = [[],[]];
-  for (let c = 0;c < 220;c++)
+  for (let c = 0;c < Math.min(500, Math.ceil(K.LEN/9)+10);c++)
     if (hs(c, 74) < .42) {
       const u = c*9+1.2+6.6*hs(c, 75), s = sOf(u, -1);
       if (s < K.LEN-3) DR[0][c] = [u,K.axisY(s)-.30-1.2*hs(c, 76)**2,1.4+2.6*hs(c, 77)]

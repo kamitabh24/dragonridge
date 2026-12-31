@@ -792,8 +792,8 @@ export function place(IN,log=() => {}) {
     reg(1220, 1415, 12, 1);
     reg(1440, 1590, 8, 1);
     reg(1606, 1716, 6, .9);
-    reg(1745, 1788, 4, 1.2);
-    L.push([42,-1,.8], [103,1,.9], [1722,-1,1.2])
+    reg(1840, 2150, 10, 1.0);reg(2200, 2680, 12, 1.0);reg(2740, 3180, 10, .95);reg(Math.max(1745, K.LEN-48), K.LEN-4, 4, 1.2);
+    L.push([42,-1,.8], [103,1,.9], [K.FINISH-16,-1,1.2])
     // on the inner faces: rooted in the crack at the foot, or grown over the top from outside
     for (const[s,sd,k]of L) {
       seed(s*10, sd, 50);
@@ -820,7 +820,7 @@ export function place(IN,log=() => {}) {
       }
     }
     // outer faces: large sheets seen from the bends and from the other arm of the wall
-    for (let s = 60, i = 0;s < 1780;i++) {
+    for (let s = 60, i = 0;s < K.LEN-10;i++) {
       seed(i, 3, 51);
       s += 11+17*R();
       const sd = R() < .5 ? -1 : 1;

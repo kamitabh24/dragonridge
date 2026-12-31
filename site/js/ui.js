@@ -37,25 +37,48 @@ export const CONTROLS = [                           // keys by their code, so ot
     ]
   ],
   ['In the air',[[['KeyA','KeyD','KeyQ'],'Whip'],[['KeyW','KeyS'],'Nose down, nose up'],[['ShiftLeft'],'No hands'],[['KeyE'],'Superman']]],
-  ['Any time',[[['Mouse'],'Look around'],[['KeyR'],'Last tower'],[['KeyF'],'Full screen'],[['KeyM'],'Mute audio'],[['Escape'],'Pause']]]
+  ['Any time',[[['KeyC'],'Camera view'],[['KeyV'],'Photo mode'],[['Mouse'],'Look around'],[['KeyR'],'Retry / Last tower'],[['KeyF'],'Full screen'],[['KeyM'],'Mute audio'],[['Escape'],'Pause']]]
 ]
 export const PAD = [
   ['RT','Pedal'],['LT','Brake'],['Left stick','Lean'],['A','Jump'],['X','No hands'],['B','Superman'],
-  ['Right stick','Look'],['Y','Last tower'],['Start','Pause']
+  ['LB','Camera view'],['Right stick','Look'],['Y','Last tower'],['Start','Pause']
 ]
-export const DEFAULTS = {graphics:'auto',grade:'hyperreal',controls:'auto',scale:1,volume:.8,sens:1,invertY:false,fov:72,shake:true,speed:true,fps:true}
+export const DEFAULTS = {graphics:'auto',mood:'sunrise',weather:'clear',livery:'red',grade:'hyperreal',cam:'chase',controls:'auto',scale:1,volume:.8,sens:1,invertY:false,fov:72,shake:true,slowmo:true,speedfx:true,ghost:true,speed:true,fps:true}
 const pct = v => Math.round(v*100)+'%'
 export const SETTINGS = [                           // o = choice, r = [min,max,step], nothing = on/off
-  {k:'graphics',t:'Graphics',o:[['auto','Auto'],['high','High'],['medium','Medium'],['low','Low'],['tiny','Lowest']]},
-  {k:'grade',t:'Color grade',o:[['hyperreal','Hyperreal'],['cinema','Cinema'],['original','Original']]},
-  {k:'controls',t:'Controls',o:[['auto','Auto'],['keyboard','Keyboard'],['touch','Touch']]},
-  {k:'scale',t:'Resolution scale',r:[.5,1,.05],f:pct,late:1},{k:'volume',t:'Sound volume',r:[0,1,.05],f:pct},
-  {k:'sens',t:'Mouse sensitivity',r:[.2,3,.1],f:v => v.toFixed(1)},{k:'invertY',t:'Invert Y'},
-  {k:'fov',t:'Field of view',r:[60,95,1],f:v => v+'°'},{k:'shake',t:'Camera shake'},{k:'speed',t:'Show speed'},{k:'fps',t:'Show FPS'},
-  {k:'full',t:'Full screen'}
+  {k:'graphics',t:'Graphics quality',cat:'graphics',o:[['low','Low'],['medium','Med'],['high','High'],['auto','Auto']]},
+  {k:'mood',t:'Time of day',cat:'graphics',o:[['sunrise','Sunrise'],['sunset','Sunset'],['dawn','Dawn'],['noon','Noon']]},
+  {k:'weather',t:'Weather',cat:'graphics',o:[['clear','Clear'],['gusts','Gusts'],['rain','Rain']]},
+  {k:'livery',t:'Bike & rider livery',cat:'graphics',o:[['red','Red'],['carbon','Carbon'],['white','White'],['gold','Gold'],['cobalt','Cobalt']]},
+  {k:'grade',t:'Color grade',cat:'graphics',o:[['hyperreal','Hyperreal'],['cinema','Cinema'],['original','Original']]},
+  {k:'scale',t:'Resolution scale',cat:'graphics',r:[.5,1,.05],f:pct,late:1},
+  {k:'full',t:'Full screen',cat:'graphics'},
+  {k:'cam',t:'Camera view (C)',cat:'controls',o:[['chase','Chase'],['close','Action'],['fpv','Helmet']]},
+  {k:'controls',t:'Control mode',cat:'controls',o:[['auto','Auto'],['keyboard','Keyboard'],['touch','Touch']]},
+  {k:'sens',t:'Mouse sensitivity',cat:'controls',r:[.2,3,.1],f:v => v.toFixed(1)},
+  {k:'invertY',t:'Invert Y axis',cat:'controls'},
+  {k:'fov',t:'Field of view',cat:'controls',r:[60,95,1],f:v => v+'°'},
+  {k:'shake',t:'Camera shake',cat:'controls'},
+  {k:'slowmo',t:'Big air slow-mo',cat:'controls'},
+  {k:'speedfx',t:'Speed wind lines',cat:'audio'},
+  {k:'volume',t:'Master volume',cat:'audio',r:[0,1,.05],f:pct},
+  {k:'ghost',t:'Ghost rider',cat:'audio'},
+  {k:'speed',t:'Speedometer HUD',cat:'audio'},
+  {k:'fps',t:'FPS & quality badge',cat:'audio'}
 ]
-export const MEDALS = {gold:95,silver:115,bronze:150}
-const TOWERS = [0,.1056,.3195,.5016,.8191,1]        // (sm-START)/(FINISH-START) of track.js
+const GFX_INFO = {
+  low:    'Max FPS · Light 1024px shadows & streamlined foliage',
+  medium: 'Balanced 60 FPS · Crisp detail, mist & smooth draw distance',
+  high:   'Ultra visuals · 2048px shadows, full forest & volumetric clouds',
+  auto:   'Smart real-time GPU/CPU tuning for smooth framerate'
+}
+const SETTING_SECS = [
+  ['graphics', 'Graphics & Display'],
+  ['controls', 'Controls & Camera'],
+  ['audio',    'Audio & HUD']
+]
+export const MEDALS = {gold:175,silver:215,bronze:280}
+const TOWERS = [0,.1387,.3423,.5354,.8104,1]        // (sm-START)/(FINISH-START) of track.js (3.4 KM)
 
 const D = document, H = D.documentElement, L = window.__L
 const store = {
@@ -108,11 +131,12 @@ const rich = (s,pad) => s.split(/(\[[^\]]+\])/).filter(Boolean).map(x => {
   return key(/^[A-Z]$/.test(x) ? 'Key'+x : x)
 })
 
-export function makeUI({towers=TOWERS}={}) {
+export function makeUI({towers=TOWERS,totalKm=3.4,map=null}={}) {
   const UI = D.getElementById('ui'), home = D.getElementById('home'), on = {}
   let S = 'load', P = '', busy = 0, tPause = 0, opener = null, pad = false, going = 0
   // ---- settings
   const settings = {...DEFAULTS}, saved = store.get('settings') || {}
+  if (saved.graphics === 'tiny') saved.graphics = 'low';
   for (const q of SETTINGS) {
     const v = saved[q.k];
     if (q.k == 'full' || v === undefined) continue;
@@ -209,7 +233,7 @@ export function makeUI({towers=TOWERS}={}) {
     sync(opener)
   }
   // ---- main menu (in the slot under the title) and the two lines at the right
-  const mn = el('nav', '', item('Play', go('play', 'play'), 'big'), item('Settings', open('settings')), item('Controls', open('controls')));
+  const mn = el('nav', '', item('Play', go('play', 'play'), 'big'), item('Sectors & Practice', open('sectors')), item('Settings', open('settings')), item('Controls', open('controls')));
   mn.id = 'mn';
   mn.setAttribute('aria-label', 'Main menu');
   mn.inert = true;
@@ -219,20 +243,36 @@ export function makeUI({towers=TOWERS}={}) {
   UI.append(ft)
   const pair = (a,b) => el('p', '', el('b', '', a), ' '+b)
   // the longest jump before this run and in it
-  const sb = store.get('best') || {}, records = {time:+sb.time > 45 ? +sb.time : 0,jump:+sb.jump || 0};
+  const sb = store.get('best') || {}, records = {time:+sb.time > 45 ? +sb.time : 0,jump:+sb.jump || 0,score:+sb.score || 0};
   let far0 = records.jump, far1 = 0
-  const foot = () => ft.replaceChildren(...(records.time ? [pair(clock(records.time), 'best run')] : []), ...(records.jump ? [pair(Math.round(records.jump)+' m', 'longest jump')] : []), el('p', 'dim', 'DRAGON RIDGE · PC · Mobile · Gamepad'))
+  let badgeList = [], badgeDefsList = [];
+  const foot = () => ft.replaceChildren(...(records.time ? [pair(clock(records.time), 'best run')] : []), ...(records.score ? [pair(records.score.toLocaleString(), 'best style')] : []), ...(records.jump ? [pair(Math.round(records.jump)+' m', 'longest jump')] : []), ...(badgeDefsList.length ? [pair(badgeList.length + '/' + badgeDefsList.length, 'badges')] : []), el('p', 'dim', 'DRAGON RIDGE · 3.4 KM · PC · Mobile · Gamepad'))
   // ---- pause
-  const pz = panel('pause', 'Paused', item('Resume', () => resume(), 'big'), item('Restart', go('restart', 'play')), item('Settings', open('settings')), item('Controls', open('controls')), item('Main menu', go('menu', 'menu')))
-  // ---- settings
+  const pz = panel('pause', 'Paused', item('Resume', () => resume(), 'big'), item('Photo mode', () => on.photo?.()), item('Sectors & Practice', open('sectors')), item('Restart', go('restart', 'play')), item('Settings', open('settings')), item('Controls', open('controls')), item('Main menu', go('menu', 'menu')))
+  // ---- settings (Studio Glass Panel with Categories, Filter Tabs & Live Preset Info)
   const rows = {}, paint = k => rows[k]?.()
   const list = el('div', 'st')
+  const secEls = {}
+  let activeTab = 'all', liveAutoTier = ''
+  const gfxNote = el('p', 'gfx-note', GFX_INFO[settings.graphics] || '')
+  const updateGfxNote = () => {
+    const g = settings.graphics
+    const base = GFX_INFO[g] || ''
+    gfxNote.textContent = (g === 'auto' && liveAutoTier) ? `${base} · Active: ${liveAutoTier}` : base
+  }
+  for (const [ck, title] of SETTING_SECS) {
+    const body = el('div', 'st-sec-body')
+    const sec = el('div', 'st-sec', el('div', 'st-sec-hd', title), body)
+    sec.dataset.cat = ck
+    secEls[ck] = body
+    list.append(sec)
+  }
   for (const q of SETTINGS) {
-    const lb = el('span', 'lb', q.t), box = el('div', 'row');
+    const lb = el('span', 'lb', q.t), box = el('div', 'row'+(q.k == 'graphics' ? ' row-gfx' : ''));
     lb.id = 'l-'+q.k;
     box.append(lb)
     if (q.o) {
-      const g = el('div', 'ch');
+      const g = el('div', 'ch'+(q.k == 'graphics' ? ' ch-gfx' : ''));
       g.setAttribute('role', 'radiogroup');
       g.setAttribute('aria-labelledby', lb.id);
       const bs = q.o.map(([v,t]) => {
@@ -250,11 +290,14 @@ export function makeUI({towers=TOWERS}={}) {
         return b
       });
       box.append(g)
-      rows[q.k] = () => bs.forEach(b => {
-        const s = b._v === settings[q.k];
-        b.setAttribute('aria-checked', s);
-        b.tabIndex = s ? 0 : -1
-      })
+      rows[q.k] = () => {
+        bs.forEach(b => {
+          const s = b._v === settings[q.k];
+          b.setAttribute('aria-checked', s);
+          b.tabIndex = s ? 0 : -1
+        })
+        if (q.k === 'graphics') updateGfxNote()
+      }
     }
     else if (q.r) {
       const i = el('input'), o = el('output');
@@ -292,16 +335,35 @@ export function makeUI({towers=TOWERS}={}) {
         w.textContent = v ? 'On' : 'Off'
       }
     }
-    list.append(box)
+    const targetSec = secEls[q.cat] || list
+    targetSec.append(box)
+    if (q.k === 'graphics') targetSec.append(gfxNote)
   }
+  const tabsBar = el('div', 'st-tabs')
+  const tabDefs = [['all','All'],['graphics','Graphics'],['controls','Controls'],['audio','Audio & HUD']]
+  const tabBtns = tabDefs.map(([k, lbl]) => {
+    const b = el('button', 'st-tab'+(k === 'all' ? ' on' : ''), lbl)
+    b.type = 'button'
+    b.onclick = () => {
+      activeTab = k
+      tabBtns.forEach(x => x.classList.toggle('on', x === b))
+      for (const sec of list.querySelectorAll('.st-sec')) {
+        sec.classList.toggle('off', !(k === 'all' || sec.dataset.cat === k))
+      }
+      fit()
+    }
+    tabsBar.append(b)
+    return b
+  })
   const paintAll = () => Object.values(rows).forEach(f => f());
   paintAll();
   H.classList.toggle('nospeed', !settings.speed);
   H.classList.toggle('nofps', !settings.fps);
   for (const e of['fullscreenchange','webkitfullscreenchange']) D.addEventListener(e, () => paint('full'))
-  panel('settings', 'Settings', el('div', 'rl', list), el('div', 'two', item('Back', () => close()), item('Reset to defaults', () => {
+  const stHead = el('div', 'pn-head', el('h2', '', 'Settings'), el('span', 'pn-badge', 'DRAGON RIDGE · CONFIG'))
+  panel('settings', '', stHead, tabsBar, el('div', 'rl', list), el('div', 'two', item('Back', () => close(), 'btn-back'), item('Reset defaults', () => {
     for (const k in DEFAULTS) set(k, DEFAULTS[k])
-  })))
+  }, 'btn-reset')))
   // ---- controls: keys light up when pressed
   const ct = el('div', 'ct'), pl = el('div', 'pl')
   function drawControls() {
@@ -321,19 +383,73 @@ export function makeUI({towers=TOWERS}={}) {
     drawControls();
     if (hc) putHint()
   }).catch(() => {})
-  // ---- the end
-  const eT = el('div', 'et'), eS = el('p', 'es'), eM = el('div', 'md'), eR = el('div', 'er');
-  panel('end', '', eS, eT, eM, eR, item('Ride again', go('restart', 'play'), 'big'), item('Main menu', go('menu', 'menu')));
+  // ---- Sectors & Jump Practice Modal
+  const secGridS = el('div', 'sec-grid'), secGridJ = el('div', 'sec-grid'), bdGrid = el('div', 'bd-grid');
+  const secBody = el('div', 'rl',
+    el('div', 'st-sec', el('div', 'st-sec-hd', 'Course Sectors'), secGridS),
+    el('div', 'st-sec', el('div', 'st-sec-hd', 'Jump Practice (Press R for Instant Retry)'), secGridJ),
+    el('div', 'st-sec', el('div', 'st-sec-hd', 'Challenge Badges'), bdGrid)
+  );
+  const secHead = el('div', 'pn-head', el('h2', '', 'Sectors & Practice'), el('span', 'pn-badge', '3.4 KM · 5 GAPS'));
+  panel('sectors', '', secHead, secBody, el('div', 'two', item('Back', () => close(), 'btn-back')));
+
+  // ---- Mid-Air Photo Mode Dock
+  const phFov = el('input'), phFovO = el('output', '', '58°');
+  phFov.type = 'range'; phFov.min = 32; phFov.max = 105; phFov.step = 1; phFov.value = 58;
+  phFov.oninput = () => { const v = +phFov.value; phFovO.textContent = v + '°'; phFov.style.setProperty('--v', (v-32)/73); on.photoParam?.('fov', v); };
+  const phRoll = el('input'), phRollO = el('output', '', '0°');
+  phRoll.type = 'range'; phRoll.min = -35; phRoll.max = 35; phRoll.step = 1; phRoll.value = 0;
+  phRoll.oninput = () => { const v = +phRoll.value; phRollO.textContent = v + '°'; phRoll.style.setProperty('--v', (v+35)/70); on.photoParam?.('roll', v); };
+  const phDist = el('input'), phDistO = el('output', '', '4.6m');
+  phDist.type = 'range'; phDist.min = 1.6; phDist.max = 14; phDist.step = .2; phDist.value = 4.6;
+  phDist.oninput = () => { const v = +phDist.value; phDistO.textContent = v.toFixed(1) + 'm'; phDist.style.setProperty('--v', (v-1.6)/12.4); on.photoParam?.('dist', v); };
+  const phHudBtn = el('button', 'ph-btn', 'Hide UI (H)'); phHudBtn.type = 'button';
+  phHudBtn.onclick = () => H.classList.toggle('photo-clean');
+  const phCapBtn = el('button', 'ph-btn ph-cap', 'Save HD PNG'); phCapBtn.type = 'button';
+  phCapBtn.onclick = () => on.photoCapture?.();
+  const phExitBtn = el('button', 'ph-btn', 'Resume (Esc)'); phExitBtn.type = 'button';
+  phExitBtn.onclick = () => { H.classList.remove('photo-clean'); on.photoExit?.(); };
+  const phDock = el('div', 'ph-dock',
+    el('div', 'ph-head', el('b', '', 'PHOTO MODE'), el('span', '', 'Drag to Orbit · Scroll to Zoom · WASD / Q E Move')),
+    el('div', 'ph-ctls',
+      el('label', 'ph-ctl', el('span', '', 'FOV'), phFov, phFovO),
+      el('label', 'ph-ctl', el('span', '', 'TILT'), phRoll, phRollO),
+      el('label', 'ph-ctl', el('span', '', 'ZOOM'), phDist, phDistO)
+    ),
+    el('div', 'ph-acts', phCapBtn, phHudBtn, phExitBtn)
+  );
+  const phRestore = el('button', 'ph-restore', 'Show Photo UI (H)');
+  phRestore.type = 'button';
+  phRestore.onclick = () => H.classList.remove('photo-clean');
+  const phPanel = panel('photo', '', phDock, phRestore);
+
+  function syncPhoto(p) {
+    if (!p) return;
+    phFov.value = p.fov; phFovO.textContent = Math.round(p.fov) + '°'; phFov.style.setProperty('--v', (p.fov-32)/73);
+    phRoll.value = p.roll; phRollO.textContent = Math.round(p.roll) + '°'; phRoll.style.setProperty('--v', (p.roll+35)/70);
+    phDist.value = p.dist; phDistO.textContent = p.dist.toFixed(1) + 'm'; phDist.style.setProperty('--v', (p.dist-1.6)/12.4);
+  }
+
+  // ---- the end (with Unlocked Badges Strip & 1-Click Shareable Run Card!)
+  let lastRunCard = null;
+  const eT = el('div', 'et'), eS = el('p', 'es'), eM = el('div', 'md'), eR = el('div', 'er'), eB = el('div', 'eb');
+  const btnCard = item('Save Run Card (PNG)', () => { if (lastRunCard) on.runCard?.(lastRunCard); }, 'btn-card');
+  panel('end', '', eS, eT, eM, eR, eB, el('div', 'end-acts', item('Ride again', go('restart', 'play'), 'big'), btnCard, item('Sectors & Practice', open('sectors')), item('Main menu', go('menu', 'menu'))));
   eT.setAttribute('role', 'status')
-  function finish({time=0,jump=0,falls=0,medals=MEDALS,best,record}={}) {
-    const old = best ?? records.time, rec = record ?? (!old || time < old), far = Math.round(jump) > Math.round(far0);
+  function finish({time=0,jump=0,falls=0,score=0,topSpeed=0,practice='',badges:bd=badgeList,medals=MEDALS,best,record}={}) {
+    const isFull = !practice;
+    const old = best ?? records.time, rec = isFull && (record ?? (!old || time < old)), far = Math.round(jump) > Math.round(far0);
+    const oldSc = records.score || 0, newSc = score > oldSc && score > 0;
     if (rec) records.time = time;
     if (jump > records.jump) records.jump = jump;
+    if (score > records.score) records.score = score;
     store.set('best', records)
     const tiers = [['bronze','Bronze'],['silver','Silver'],['gold','Gold']].map(([k,t]) => ({k,t,s:medals[k]})),
-      got = tiers.filter(m => time <= m.s).pop(), next = tiers.find(m => time > m.s),
+      got = isFull ? tiers.filter(m => time <= m.s).pop() : null, next = isFull ? tiers.find(m => time > m.s) : null,
       gap = next ? (Math.ceil((time-next.s)*10-1e-6)/10).toFixed(1)+' s' : ''
-    const say = [...(got ? [el('b', got.k, got.t)] : next ? [el('span', '', `${gap} from ${next.t.toLowerCase()}`)] : []),...(rec && old ? [el('span', '', 'New best run')] : [])];
+    const say = isFull
+      ? [...(got ? [el('b', got.k, got.t)] : next ? [el('span', '', `${gap} from ${next.t.toLowerCase()}`)] : []),...(rec && old ? [el('span', '', 'New best run')] : [])]
+      : [el('b', 'gold', practice), el('span', '', 'Sector Complete')];
     say.forEach((e,i) => e.style.setProperty('--i', i));
     eS.replaceChildren(...say)
     eT.replaceChildren(clock(time, 2).slice(0, -3), el('i', '', clock(time, 2).slice(-3)))
@@ -341,12 +457,26 @@ export function makeUI({towers=TOWERS}={}) {
     const fill = el('u'), dot = el('em', got?.k || '', ...(got ? [el('s'),el('i')] : []));
     fill.style.setProperty('--x', x);
     dot.style.setProperty('--x', x)
+    eM.style.display = isFull ? '' : 'none';
     eM.replaceChildren(fill, ...tiers.map(m => {
       const e = el('span', (time <= m.s ? 'got ' : '')+(m == got ? 'won '+m.k : ''), el('b', '', m.t), ' '+clock(m.s, 0));
       e.style.left = X(m.s)*100+'%';
       return e
     }), el('div', 'dt', dot))
-    eR.replaceChildren(pair(Math.round(jump)+' m', far && far0 ? 'longest jump, a new best' : 'longest jump'), pair(falls || 'No', falls == 1 ? 'fall' : 'falls'), ...(rec ? (old ? [pair(clock(old), 'before')] : []) : [pair(clock(old), 'best run')]), ...(got && next ? [pair(gap, 'from '+next.t.toLowerCase())] : []))
+    eR.replaceChildren(
+      ...(score ? [pair(score.toLocaleString()+' pts', newSc && oldSc ? 'style score, new best' : 'style score')] : []),
+      ...(topSpeed ? [pair(Math.round(topSpeed)+' km/h', 'top speed')] : []),
+      pair(Math.round(jump)+' m', far && far0 ? 'longest jump, a new best' : 'longest jump'),
+      pair(falls || 'No', falls == 1 ? 'fall' : 'falls'),
+      ...(isFull ? (rec ? (old ? [pair(clock(old), 'before')] : []) : [pair(clock(old), 'best run')]) : []),
+      ...(got && next ? [pair(gap, 'from '+next.t.toLowerCase())] : [])
+    )
+    const unlockedNames = (bd || []).map(id => badgeDefsList.find(d => d[0] === id)?.[1] || id.toUpperCase());
+    eB.replaceChildren(...unlockedNames.map(n => el('span', 'eb-pill', '★ ' + n)));
+    lastRunCard = {
+      timeStr: clock(time, 2), medal: got?.k || null, score, topSpeed, jump, falls,
+      badges: unlockedNames, modeLabel: isFull ? '3.4 KM FULL RUN' : practice.toUpperCase()
+    };
     if (got)
       setTimeout(() => {
         if (S == 'end') on.medal?.(got.k)
@@ -366,15 +496,39 @@ export function makeUI({towers=TOWERS}={}) {
     return n
   }
   const tb = el('b'), ti = el('i'), tN = tx(tb, '0:00'), tF = tx(ti, '.0');
-  const distSpan = el('span', 'tm-dist'), distN = tx(distSpan, '1.8 KM');
+  const distSpan = el('span', 'tm-dist'), distN = tx(distSpan, totalKm.toFixed(1) + ' KM');
   const tmBox = el('div', 'tm', el('div', 'tm-row', tb, ti), distSpan);
 
-  // Sundar SVG Radial Arc Speedometer (0-95 km/h gradient gauge, zero layout reflow!)
+  // Superbike TFT / MotoGP Skewed Linear Speedometer (NO circle — pure motorsport digital dash!)
   const spBox = el('div', 'sp');
-  spBox.innerHTML = '<svg class="sp-svg" viewBox="0 0 180 126" aria-hidden="true"><defs><linearGradient id="spGrad" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="#48d5ff"/><stop offset="52%" stop-color="#ffbe6b"/><stop offset="100%" stop-color="#ff4757"/></linearGradient></defs><path class="sp-bg" d="M 24 114 A 68 68 0 1 1 156 114"/><path class="sp-ticks" d="M 24 114 A 68 68 0 1 1 156 114"/><path class="sp-arc" d="M 24 114 A 68 68 0 1 1 156 114" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/></svg>';
-  const spArc = spBox.querySelector('.sp-arc');
+  // 24 slanted rising LED RPM/Speed segments (white -> sunrise amber -> redline crimson)
+  const spSegs = [];
+  const spBar = el('div', 'sp-bar');
+  for (let i = 0; i < 24; i++) {
+    const seg = el('span', 'sp-seg' + (i >= 19 ? ' red' : i >= 14 ? ' amb' : ''));
+    // Rising Ducati/MotoGP tach curve height: 34% on left -> 100% on right
+    const hPct = Math.round(34 + Math.pow(i / 23, 1.35) * 66);
+    seg.style.height = hPct + '%';
+    spSegs.push(seg);
+    spBar.append(seg);
+  }
+  const spScale = el('div', 'sp-scale', el('span', '', '0'), el('span', '', '25'), el('span', '', '50'), el('span', '', '75'), el('span', 'red', '100'));
   const vb = el('b'), vN = tx(vb, '0');
-  spBox.append(el('div', 'sp-num', vb, el('i', '', 'KM/H')));
+  const spTopEl = el('span', 'sp-top'), spTopN = tx(spTopEl, 'TOP 0');
+  const spMeta = el('div', 'sp-meta', el('i', '', 'KM/H'), spTopEl);
+  const spSpeed = el('div', 'sp-speed', vb, spMeta);
+  // Angled Parallelogram Superbike Gear Block (shifts to glowing gold AIR + airtime mid-air)
+  const gearEl = el('b'), gearN = tx(gearEl, '1');
+  const gearSub = el('small'), gearSubN = tx(gearSub, 'GEAR');
+  const spGear = el('div', 'sp-gear', gearEl, gearSub);
+  const spMain = el('div', 'sp-main', spSpeed, spGear);
+  // Bottom live telemetry strip: GAS bar, BRK bar, live LEAN meter
+  const spGas = el('div', 'sp-ped sp-gas', el('span', '', 'GAS'), el('u', '', el('i')));
+  const spBrk = el('div', 'sp-ped sp-brk', el('span', '', 'BRK'), el('u', '', el('i')));
+  const leanDot = el('i', 'sp-ln-d');
+  const spLean = el('div', 'sp-lean', el('span', '', 'LEAN'), el('u', '', el('s'), leanDot));
+  const spFoot = el('div', 'sp-foot', spGas, spBrk, spLean);
+  spBox.append(spScale, spBar, spMain, spFoot);
     // Top FPS Counter Badge (live framerate + quality tier, color-coded dot!)
   const fpsPill = el('div', 'fps-pill');
   const fpsDot = el('i', 'fps-dot');
@@ -384,7 +538,62 @@ export function makeUI({towers=TOWERS}={}) {
   fpsPill.append(fpsDot, fpsValEl, fpsUnit, fpsQEl);
   hud.append(fpsPill, tmBox, spBox);
   const rf = el('u'), rd = el('em'), rt = el('div', 'rt', el('b'), rf, ...towers.map((p,i) => el('s', i == towers.length-1 ? 'gate' : '')), rd);
-  hud.append(rt);
+  // Forza-style 2D Top-Down Live Route Minimap (bottom-left on PC/wide screens)
+  let mmDot = null, mmGh = null, mmTrail = null, mmProj = null, mmPctN = null, mmTws = [], mmLx = -99, mmLy = -99, mmLd = 999, mmGx = -99, mmGy = -99, mmGon = 0, mmGpers = false;
+  if (map && map.pts && map.pts.length > 2) {
+    const [x0, z0, x1, z1] = map.bounds || [-1100, -2400, 300, 50];
+    const bw = Math.max(100, x1 - x0), bh = Math.max(100, z1 - z0), pad = 18;
+    const sc = Math.min((156 - pad * 2) / bw, (156 - pad * 2) / bh);
+    const ox = (156 - bw * sc) / 2, oz = (156 - bh * sc) / 2;
+    mmProj = (x, z) => [ox + (x - x0) * sc, oz + (z - z0) * sc];
+    const dPath = map.pts.map(([x, z], i) => {
+      const [px, py] = mmProj(x, z);
+      return (i ? 'L' : 'M') + px.toFixed(1) + ' ' + py.toFixed(1);
+    }).join(' ');
+    const twSvg = (map.towers || []).map((tw, i) => {
+      const [px, py] = mmProj(tw.x, tw.z);
+      const isGate = i === map.towers.length - 1;
+      return `<circle class="mm-tw${isGate ? ' mm-gate' : ''}" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${isGate ? 4.2 : 2.9}"/>`;
+    }).join('');
+    const mmBox = el('div', 'mm');
+    mmBox.innerHTML =
+      '<div class="mm-hd"><span>DRAGON RIDGE</span><b class="mm-pct">0%</b></div>' +
+      '<svg class="mm-svg" viewBox="0 0 156 156" aria-hidden="true">' +
+        `<path class="mm-bg" d="${dPath}"/>` +
+        `<path class="mm-tr" d="${dPath}" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>` +
+        twSvg +
+        '<circle class="mm-gh" cx="-40" cy="-40" r="3.8"/>' +
+        '<g class="mm-me" transform="translate(78 78)"><polygon points="0,-6.5 4.8,5.2 0,2.5 -4.8,5.2"/></g>' +
+      '</svg>' +
+      `<div class="mm-ft"><span>${totalKm.toFixed(1)} KM COURSE</span><em>N ↑</em></div>`;
+    mmTrail = mmBox.querySelector('.mm-tr');
+    mmDot = mmBox.querySelector('.mm-me');
+    mmGh = mmBox.querySelector('.mm-gh');
+    mmPctN = mmBox.querySelector('.mm-pct').firstChild;
+    mmTws = [...mmBox.querySelectorAll('.mm-tw')];
+    hud.append(mmBox);
+  }
+  // Top-Right Style Score Pill + Live Trick Combo Meter
+  const scValEl = el('b'), scValN = tx(scValEl, '0');
+  const scAddEl = el('em', 'sc-add'), scAddN = tx(scAddEl, '');
+  const scBox = el('div', 'sc-hud', el('span', 'sc-lbl', 'STYLE'), scValEl, scAddEl);
+  const cbLblEl = el('span', 'cb-lbl'), cbLblN = tx(cbLblEl, '');
+  const cbPtsEl = el('b', 'cb-pts'), cbPtsN = tx(cbPtsEl, '');
+  const cbMulEl = el('em', 'cb-mul'), cbMulN = tx(cbMulEl, '');
+  const cbBarEl = el('i', 'cb-bar-f');
+  const cbBox = el('div', 'cb-hud', el('div', 'cb-top', cbLblEl, cbMulEl), cbPtsEl, el('div', 'cb-bar', cbBarEl));
+  // Top-Center Zone Callout & Watchtower Split Banner
+  const znTitleEl = el('b'), znTitleN = tx(znTitleEl, '');
+  const znSubEl = el('span'), znSubN = tx(znSubEl, '');
+  const znBox = el('div', 'zn-hud', znTitleEl, znSubEl);
+  const spSplitEl = el('div', 'sp-split'), spSplitT = el('b'), spSplitTN = tx(spSplitT, ''), spSplitD = el('em'), spSplitDN = tx(spSplitD, '');
+  spSplitEl.append(spSplitT, spSplitD);
+  // Practice Mode indicator pill + Challenge Badge Achievement banner + Camera Toast
+  const prPill = el('div', 'pr-pill'), prPillN = tx(prPill, '');
+  const bdToast = el('div', 'bd-toast'), bdToastT = el('b'), bdToastTN = tx(bdToastT, ''), bdToastS = el('span'), bdToastSN = tx(bdToastS, '');
+  bdToast.append(el('i', 'bd-star', '★'), el('div', 'bd-txt', el('small', '', 'BADGE UNLOCKED'), bdToastT, bdToastS));
+  const camToast = el('div', 'cam-toast'), camToastN = tx(camToast, '');
+  hud.append(rt, scBox, cbBox, znBox, spSplitEl, prPill, bdToast, camToast);
   const ticks = [...rt.querySelectorAll('s')]
   // the line of the way down stands on whole screen pixels, so that all towers look alike
   const rule = () => {
@@ -408,8 +617,9 @@ export function makeUI({towers=TOWERS}={}) {
       fit()
     })
   })
-  let hT = -1, hS = -1, hV = -1, hP = -1, hVt = -1e3, hK = 0
-  function put({t,v,p}) {
+  let hT = -1, hS = -1, hV = -1, hP = -1, hVt = -1e3, hK = 0, hTop = 0, hAir = false, hBrk = false, hPed = false, lastGear = '', lastSub = '', lastLit = -1, lastLean = 999
+  const getGear = k => k < 2 ? 'N' : k < 15 ? '1' : k < 27 ? '2' : k < 40 ? '3' : k < 54 ? '4' : k < 68 ? '5' : k < 82 ? '6' : '7'
+  function put({t,v,p,x,z,h,gx,gz,gPers,air,airT,lean,brk,ped}) {
     if (t !== undefined) {
       const d = Math.floor(Math.max(0, t)*10+1e-4);
       if (d !== hT) {
@@ -423,17 +633,55 @@ export function makeUI({towers=TOWERS}={}) {
       }
     }
     if (v !== undefined) {
-      const k = Math.round(Math.abs(v)*3.6);
-      if (k !== hV) {
-        const n = performance.now();
-        if (n-hVt > 90 || k == 0) {
-          hVt = n;
-          hV = k;
-          vN.nodeValue = k;
-          const pct = Math.min(100, (k / 92) * 100);
-          spArc.setAttribute('stroke-dashoffset', (100 - pct).toFixed(1));
-          spBox.classList.toggle('hot', k >= 62);
+      const rawK = Math.abs(v)*3.6, k = Math.round(rawK);
+      const n = performance.now();
+      if (k !== hV && (n - hVt > 34 || k === 0)) {
+        hVt = n;
+        hV = k;
+        vN.nodeValue = k;
+        const lit = k === 0 ? 0 : Math.min(24, Math.max(1, Math.round((rawK / 100) * 24)));
+        if (lit !== lastLit) {
+          lastLit = lit;
+          for (let i = 0; i < 24; i++) spSegs[i].classList.toggle('on', i < lit);
         }
+        spBox.classList.toggle('hot', k >= 65);
+        spBox.classList.toggle('over', k >= 82);
+        if (k > hTop) {
+          hTop = k;
+          spTopN.nodeValue = 'TOP ' + k;
+        }
+      }
+    }
+    const isAir = !!air;
+    if (isAir !== hAir) {
+      hAir = isAir;
+      spBox.classList.toggle('inair', hAir);
+    }
+    const gTxt = hAir ? 'AIR' : getGear(hV < 0 ? 0 : hV);
+    const sTxt = hAir ? ((airT || 0).toFixed(1) + 'S') : 'GEAR';
+    if (gTxt !== lastGear) {
+      lastGear = gTxt;
+      gearN.nodeValue = gTxt;
+    }
+    if (sTxt !== lastSub) {
+      lastSub = sTxt;
+      gearSubN.nodeValue = sTxt;
+    }
+    if (brk !== undefined && !!brk !== hBrk) {
+      hBrk = !!brk;
+      spBrk.classList.toggle('on', hBrk);
+      spBox.classList.toggle('braking', hBrk);
+    }
+    if (ped !== undefined && !!ped !== hPed) {
+      hPed = !!ped;
+      spGas.classList.toggle('on', hPed);
+    }
+    if (lean !== undefined) {
+      const ln = Math.max(-1, Math.min(1, lean / 0.78));
+      const px = Math.round(ln * 16);
+      if (px !== lastLean) {
+        lastLean = px;
+        leanDot.style.transform = `translateX(${px}px)`;
       }
     }
     if (p !== undefined) {
@@ -442,13 +690,41 @@ export function makeUI({towers=TOWERS}={}) {
         hP = p;
         rd.style.transform = `translateY(${p*100}%)`;
         rf.style.transform = `scaleY(${p})`;
-        distN.nodeValue = Math.max(0, (1 - p) * 1.8).toFixed(1) + ' KM';
+        distN.nodeValue = Math.max(0, (1 - p) * totalKm).toFixed(1) + ' KM';
         let k = 0;
         while (k < towers.length && towers[k] <= p+.001) k++;
         if (k !== hK) {
           hK = k;
           ticks.forEach((e,i) => e.classList.toggle('by', i < k))
+          if (mmTws.length) mmTws.forEach((e,i) => e.classList.toggle('by', i < k))
         }
+        if (mmTrail) {
+          mmTrail.setAttribute('stroke-dashoffset', ((1 - p) * 100).toFixed(1));
+          mmPctN.nodeValue = Math.round(p * 100) + '%';
+        }
+      }
+    }
+    if (!touchMode && mmDot && x !== undefined && z !== undefined) {
+      const [px, py] = mmProj(x, z), deg = Math.round(((h || 0) * 57.2958) * .5) * 2;
+      const qx = Math.round(px * 2) * .5, qy = Math.round(py * 2) * .5;
+      if (qx !== mmLx || qy !== mmLy || deg !== mmLd) {
+        mmLx = qx; mmLy = qy; mmLd = deg;
+        mmDot.setAttribute('transform', `translate(${qx} ${qy}) rotate(${deg})`);
+      }
+    }
+    if (!touchMode && mmGh) {
+      if (gx !== undefined && gz !== undefined) {
+        const [gpx, gpy] = mmProj(gx, gz), qx = Math.round(gpx * 2) * .5, qy = Math.round(gpy * 2) * .5;
+        if (qx !== mmGx || qy !== mmGy) {
+          mmGx = qx; mmGy = qy;
+          mmGh.setAttribute('cx', qx);
+          mmGh.setAttribute('cy', qy);
+        }
+        if (!mmGon) { mmGon = 1; mmGh.classList.add('on'); }
+        if (!!gPers !== mmGpers) { mmGpers = !!gPers; mmGh.classList.toggle('pers', mmGpers); }
+      } else if (mmGon) {
+        mmGon = 0;
+        mmGh.classList.remove('on');
       }
     }
   }
@@ -542,6 +818,7 @@ export function makeUI({towers=TOWERS}={}) {
     '<div id="tc-top">' +
       '<button type="button" class="tc-mini" data-act="pause" aria-label="Pause">&#10074;&#10074;</button>' +
       '<button type="button" class="tc-mini" data-act="respawn" aria-label="Respawn at tower">&#8634;</button>' +
+      '<button type="button" class="tc-mini tc-cam" data-act="cam" aria-label="Switch camera">CAM</button>' +
     '</div>' +
     '<div id="tc-left">' +
       '<button type="button" class="tc-pad" data-t="left" aria-label="Steer left"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>' +
@@ -642,6 +919,11 @@ export function makeUI({towers=TOWERS}={}) {
     haptic(12);
     on.respawn?.();
   });
+  tLayer.querySelector('[data-act="cam"]').addEventListener('click', e => {
+    e.stopPropagation();
+    haptic(10);
+    on.camCycle?.();
+  });
 
   // Canvas swipe: left half = analog steer, right half = smooth camera look!
   const glCanvas = D.getElementById('c');
@@ -725,9 +1007,9 @@ export function makeUI({towers=TOWERS}={}) {
     eR.replaceChildren(pair('56 m', 'longest jump, a new best 789'))
   }
   // ---- which screen is on
-  const pn = {settings:D.getElementById('settings'),controls:D.getElementById('controls'),pause:pz,end:D.getElementById('end')}
+  const pn = {settings:D.getElementById('settings'),controls:D.getElementById('controls'),sectors:D.getElementById('sectors'),photo:phPanel,pause:pz,end:D.getElementById('end')}
   const root = () => P ? pn[P] : S == 'menu' ? mn : pn[S] || null
-  const stops = r => [...r.querySelectorAll('[data-f]')].filter(e => e.tabIndex >= 0)
+  const stops = r => [...r.querySelectorAll('[data-f]')].filter(e => e.tabIndex >= 0 && !e.closest('.off'))
   const armed = new Set
   // a panel higher than the window: its list scrolls between the heading and Back
   const fit = () => {
@@ -756,10 +1038,16 @@ export function makeUI({towers=TOWERS}={}) {
     if (s == 'play') checkRot();
     if (s == 'play' && S != 'pause') {
       far0 = records.jump;
-      far1 = 0
+      far1 = 0;
+      hTop = 0;
+      spTopN.nodeValue = 'TOP 0';
+      lastGear = '';
+      lastSub = '';
+      lastLit = -1;
     }
     if (s == S && !P) return;
     const was = S;
+    if (s != 'photo') H.classList.remove('photo-clean');
     S = s;
     P = '';
     if (s == 'menu') foot();
@@ -834,6 +1122,11 @@ export function makeUI({towers=TOWERS}={}) {
         pause()
       }
       return
+    }
+    if (S == 'photo') {
+      if (c == 'KeyH' && !e.repeat) { e.preventDefault(); H.classList.toggle('photo-clean'); }
+      else if ((c == 'Escape' || c == 'KeyV') && !e.repeat) { e.preventDefault(); H.classList.remove('photo-clean'); on.photoExit?.(); }
+      return;
     }
     if (S == 'load' || H.classList.contains('bad')) return;
     if (going) {
@@ -955,26 +1248,131 @@ export function makeUI({towers=TOWERS}={}) {
   });
   addEventListener('blur', lost)
   let lastFps = -1, lastFpsQ = '';
-  function fps(v, q) {
-    const n = Math.max(0, Math.min(999, Math.round(v)));
-    if (n !== lastFps) {
-      lastFps = n;
-      fpsValN.nodeValue = n;
-      fpsPill.classList.toggle('mid', n >= 30 && n < 50);
-      fpsPill.classList.toggle('low', n < 30);
+  const Q_LBL = {low:'LOW',tiny:'LOW',medium:'MED',high:'HIGH'};
+  function fps(v, q, isAuto) {
+    if (typeof v === 'number' && !Number.isNaN(v)) {
+      const n = Math.max(0, Math.min(999, Math.round(v)));
+      if (n !== lastFps) {
+        lastFps = n;
+        fpsValN.nodeValue = n;
+        fpsPill.classList.toggle('mid', n >= 30 && n < 50);
+        fpsPill.classList.toggle('low', n < 30);
+      }
     }
     if (q) {
-      const ql = String(q).toUpperCase();
+      const tier = Q_LBL[String(q).toLowerCase()] || String(q).toUpperCase();
+      const ql = isAuto ? ('AUTO · ' + tier) : tier;
       if (ql !== lastFpsQ) {
         lastFpsQ = ql;
         fpsQN.nodeValue = ql;
       }
+      if (tier !== liveAutoTier) {
+        liveAutoTier = tier;
+        updateGfxNote();
+      }
     }
+  }
+  let znTimer = 0, spTimer = 0, cbTimer = 0, scAddTimer = 0, toastTimer = 0, lastSc = -1;
+  function zone(title, sub='') {
+    znTitleN.nodeValue = title;
+    znSubN.nodeValue = sub;
+    znBox.classList.remove('on');
+    requestAnimationFrame(() => znBox.classList.add('on'));
+    clearTimeout(znTimer);
+    znTimer = setTimeout(() => znBox.classList.remove('on'), 2600);
+  }
+  function split(id, t, delta) {
+    const names = { T2:'TOWER 2', T3:'TOWER 3', T4:'TOWER 4', T5:'TOWER 5' };
+    spSplitTN.nodeValue = (names[id] || id) + ' · ' + clock(t, 1);
+    if (delta === null || delta === undefined) {
+      spSplitDN.nodeValue = 'SPLIT SET';
+      spSplitEl.className = 'sp-split on';
+    } else {
+      const ahead = delta <= 0;
+      spSplitDN.nodeValue = (ahead ? '' : '+') + delta.toFixed(1) + 's';
+      spSplitEl.className = 'sp-split on ' + (ahead ? 'fast' : 'slow');
+    }
+    clearTimeout(spTimer);
+    spTimer = setTimeout(() => spSplitEl.classList.remove('on'), 3200);
+  }
+  function combo(c) {
+    clearTimeout(cbTimer);
+    if (!c) { cbBox.className = 'cb-hud'; return; }
+    cbLblN.nodeValue = c.label || '';
+    cbPtsN.nodeValue = c.state === 'wipe' ? 'LOST' : (c.pts ? '+' + Math.round(c.pts).toLocaleString() : '');
+    cbMulN.nodeValue = c.mult > 1 ? ('×' + c.mult) : '';
+    cbBarEl.style.transform = `scaleX(${Math.max(0, Math.min(1, c.pct ?? 0)).toFixed(2)})`;
+    cbBox.className = 'cb-hud on ' + (c.state || 'active');
+    if (c.state === 'bank' || c.state === 'wipe') {
+      cbTimer = setTimeout(() => cbBox.classList.remove('on'), 1350);
+    }
+  }
+  function score(total, gained) {
+    if (total !== lastSc) {
+      lastSc = total;
+      scValN.nodeValue = Math.round(total).toLocaleString();
+      scBox.classList.toggle('has', total > 0);
+    }
+    if (gained > 0) {
+      scAddN.nodeValue = '+' + Math.round(gained).toLocaleString();
+      scAddEl.classList.remove('pop');
+      requestAnimationFrame(() => scAddEl.classList.add('pop'));
+      clearTimeout(scAddTimer);
+      scAddTimer = setTimeout(() => scAddEl.classList.remove('pop'), 1100);
+    }
+  }
+  function toast(msg) {
+    camToastN.nodeValue = msg;
+    camToast.classList.remove('on');
+    requestAnimationFrame(() => camToast.classList.add('on'));
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => camToast.classList.remove('on'), 1500);
+  }
+  let bdTimer = 0;
+  function renderBadges() {
+    bdGrid.replaceChildren(...badgeDefsList.map(([id, title, desc]) => {
+      const ok = badgeList.includes(id);
+      return el('div', 'bd-card' + (ok ? ' on' : ''), el('i', '', ok ? '★' : '☆'), el('div', '', el('b', '', title), el('small', '', desc)));
+    }));
+  }
+  function initV8({ sectors=[], badgeDefs=[], badges=[] }={}) {
+    badgeDefsList = badgeDefs;
+    badgeList = badges;
+    const mkBtn = s => {
+      const b = el('button', 'sec-btn', el('b', '', s.name), el('small', '', s.sub));
+      b.type = 'button';
+      b.dataset.f = '';
+      b.onclick = () => {
+        if (performance.now() <= busy) return;
+        P = '';
+        if (on.sector?.(s.id) !== false) show('play');
+      };
+      return b;
+    };
+    secGridS.replaceChildren(...sectors.filter(s => s.cat === 'sector').map(mkBtn));
+    secGridJ.replaceChildren(...sectors.filter(s => s.cat === 'jump').map(mkBtn));
+    renderBadges();
+    foot();
+  }
+  function badge(title, desc, all=[]) {
+    badgeList = all;
+    renderBadges();
+    foot();
+    bdToastTN.nodeValue = title;
+    bdToastSN.nodeValue = desc;
+    bdToast.classList.remove('on');
+    requestAnimationFrame(() => bdToast.classList.add('on'));
+    clearTimeout(bdTimer);
+    bdTimer = setTimeout(() => bdToast.classList.remove('on'), 3800);
+  }
+  function setPractice(name) {
+    prPillN.nodeValue = name ? ('PRACTICE · ' + name.toUpperCase() + '  [R] RETRY') : '';
+    prPill.classList.toggle('on', !!name);
   }
   const ui = {
     settings,records,on,autoPause:true,dip:true,get screen() {return S},get panel() {return P},
     get gamepad() {return pad},get touchMode() {return touchMode},touch,resetTouch,root:UI,
-    set,show,finish,jump,hint,did,charge,hud:put,fps,
+    set,show,finish,jump,hint,did,charge,hud:put,fps,zone,split,combo,score,toast,badge,setPractice,syncPhoto,initV8,
     load(p,t) {L?.go(p, t)},ready() {return(L ? L.done() : Promise.resolve()).then(() => {
       if (S == 'load') show('menu')
     })},
@@ -989,7 +1387,7 @@ export function makeUI({towers=TOWERS}={}) {
     forget() {
       seen.clear();
       store.set('hints', []);
-      records.time = records.jump = 0;
+      records.time = records.jump = records.score = 0;
       store.set('best', records);
       foot()
     }

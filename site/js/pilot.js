@@ -17,7 +17,7 @@ export function pilot(R,dt,o={}) {
       tt = q.t > 0 ? q.t-q.r-.85 : q.t+q.r+.85;
       break
     }
-  const g2 = K.GAPS[1];
+  const g2 = K.GAPS.find(g => g.id == 'gap2') || K.GAPS[1];
   if (r.s > g2.a-34 && r.s < g2.a) tt = -.75;
   const a = K.LEAP, inL = leap && r.s > K.zone('runup').a+6 && r.s < a.s0+24
   const e = inL ? wr(Math.atan2(a.x+Math.sin(a.h)*120-r.x, -(a.z-Math.cos(a.h)*120-r.z))-r.h) : wr(K.head(Math.min(K.LEN-1, r.s+1.5+r.v*.12))-r.h)+Math.atan((tt-r.t)/Math.max(4, r.v*.45));

@@ -7,33 +7,54 @@ const clamp = (x,a,b) => Math.min(b, Math.max(a, x)), sm = (a,b,x) => {
 export const DS = .25, DF = .02, WR = .37                 // step of the axis table, step of the fine surface table, wheel radius
 // [length, turn in degrees (+ right), slope, kind, tag]; kind: d = paved ramp, s = stairs, g = gap (nothing underfoot), T = watchtower passage (flat)
 const PLAN = [
+  // Sector 1: Sunrise Summit & Eagle Ridge
   [22,0,0,'T','T1'],
   [12,0,-.01,'d','start'],
-  [60,0,-.36,'s','firstStairs'],
+  [60,0,-.34,'s','firstStairs'],
   [14,8,-.05,'d'],
-  [62,40,-.17,'d','sweep1'],
+  [62,40,-.15,'d','sweep1'],
   [18,10,.05,'d','crest'],
+  [68,-46,-.12,'d','eagleSweepA'],
+  [64,38,-.13,'d','eagleSweepB'],
+  [52,0,-.26,'s','ridgeStair1'],
+  [56,-28,-.10,'d','ridgeGlide1'],
+  [40,12,-.07,'d'],
   [10,0,-.06,'d'],
   [16,0,0,'T','T2'],
-  [50,-14,-.36,'s','porch'],
-  [72,-64,-.15,'d','sweep2'],
+  // Sector 2: Cliffside Run & Twin Ruin Gaps
+  [50,-14,-.32,'s','porch'],
+  [72,-64,-.13,'d','sweep2'],
   [24,0,-.06,'d'],
   [18,0,.10,'d','kick1'],
   [7.5,0,-.16,'g','gap1'],
-  [34,0,-.30,'s','land1'],
-  [54,48,-.16,'d','ruinA'],
-  [54,-54,-.18,'d','ruinB'],
+  [34,0,-.28,'s','land1'],
+  [66,52,-.12,'d','cliffSweepA'],
+  [62,-44,-.13,'d','cliffSweepB'],
+  [32,0,-.10,'d','cliffRun1b'],
+  [20,0,.11,'d','kick1b'],
+  [10,0,-.16,'g','gap1b'],
+  [36,0,-.28,'s','land1b'],
+  [84,22,-.11,'d','cliffStraight'],
+  [54,48,-.14,'d','ruinA'],
+  [54,-54,-.15,'d','ruinB'],
   [38,20,-.10,'d','ruinC'],
   [14,0,0,'T','T3'],
-  [18,0,-.30,'s'],
-  [70,0,-.62,'s','skyStair'],
-  [40,0,-.32,'s'],
+  // Sector 3: Sky Stairs & Dragon Spine
+  [18,0,-.28,'s'],
+  [70,0,-.56,'s','skyStair'],
+  [40,0,-.28,'s'],
   [28,0,-.05,'d','bottom'],
   [36,0,.15,'d','kick2'],
   [17,0,-.16,'g','gap2'],
-  [44,0,-.40,'d','land2'],
-  [44,-26,-.13,'d'],
+  [44,0,-.34,'d','land2'],
+  [76,44,-.11,'d','dragonSpineA'],
+  [74,-52,-.12,'d','dragonSpineB'],
+  [58,0,-.26,'s','dragonStairs'],
+  [64,34,-.10,'d','canyonBendA'],
+  [58,-28,-.10,'d','canyonBendB'],
+  [44,-26,-.11,'d'],
   [16,0,0,'T','T4'],
+  // Sector 4: The Great Leap & Cloud Ridge
   [46,0,-.34,'s','runup'],
   [16,0,-.04,'d','edge'],
   [20,90,-.05,'d','loopA'],
@@ -43,21 +64,35 @@ const PLAN = [
   [20,-90,-.08,'d','loopE'],
   [48,0,-.17,'d','loopF'],
   [20,90,-.05,'d','loopG'],
-  [64,0,-.34,'d','leapLand'],
-  [54,-34,-.12,'d'],
-  [84,54,-.10,'d','avenueA'],
-  [74,-48,-.12,'d','avenueB'],
+  [64,0,-.32,'d','leapLand'],
+  [54,-34,-.11,'d'],
+  [84,54,-.09,'d','avenueA'],
+  [74,-48,-.10,'d','avenueB'],
+  [56,0,-.26,'s','pineChute'],
+  [32,0,-.06,'d','pineFlat'],
+  [24,0,.12,'d','kick2b'],
+  [13,0,-.16,'g','gap2b'],
+  [40,0,-.30,'d','land2b'],
+  [78,-42,-.10,'d','cloudSweepA'],
+  [72,48,-.10,'d','cloudSweepB'],
+  [55,-16,-.09,'d','pavilionApproach'],
   [16,0,0,'T','T5'],
-  [76,30,-.33,'s','valleyStairs'],
-  [62,-40,-.12,'d','lakeSweep'],
+  // Sector 5: Valley Descent, Mist Ridge & Lake Gate
+  [76,30,-.28,'s','valleyStairs'],
+  [76,-48,-.10,'d','mistRun'],
+  [72,46,-.11,'d','templeCurveA'],
+  [64,-34,-.10,'d','templeCurveB'],
+  [52,0,-.24,'s','finalDropStairs'],
+  [56,18,-.09,'d','valleyGlide'],
+  [62,-40,-.11,'d','lakeSweep'],
   [16,0,.09,'d','kick3'],
   [12,0,-.18,'g','gap3'],
-  [30,0,-.28,'d','land3'],
+  [30,0,-.26,'d','land3'],
   [86,0,-.07,'d','finalStraight'],
   [20,0,0,'T','T6'],
   [52,0,0,'d','yard']
 ]
-export const Y0 = 430
+export const Y0 = 610
 const N0 = [];
 let S = 0;
 for (const p of PLAN) {
@@ -248,6 +283,8 @@ export const RAMPS = [mk(zone('loopA').a-7.5, -.1, 10.5, 2.6, 1.9, {id:'leap',g:
 {
   const a = zone('gap2');
   RAMPS.push(mk(a.a-5, -.75, 6.2, 1.7, .85, {id:'gap2',curve:1.6,g:.15}))
+  const b = zone('gap2b');
+  if (b) RAMPS.push(mk(b.a-4.8, -.65, 5.8, 1.8, .72, {id:'gap2b',curve:1.6,g:.12}))
 }
 // narrow plank bridges for those who would rather not jump: over each gap, right edge
 export const BRIDGES = GAPS.map(g => {
@@ -282,7 +319,17 @@ export const OBST = [];
   z('avenueA', .3, -.5, .35, .8, 'baskets');
   z('avenueA', .72, .9, .4, .9, 'cart');
   z('avenueB', .42, .3, .35, .8, 'baskets');
-  z('lakeSweep', .5, -.5, .4, .8, 'baskets')
+  z('lakeSweep', .5, -.5, .4, .8, 'baskets');
+  z('eagleSweepA', .45, .95, .45, .6, 'rubble');
+  z('eagleSweepB', .62, -1.1, .4, .8, 'baskets');
+  z('cliffSweepA', .48, -.9, .45, .85, 'cart');
+  z('cliffStraight', .55, 1.05, .5, .55, 'rubble');
+  z('dragonSpineA', .36, -.95, .4, .8, 'baskets');
+  z('dragonSpineB', .65, 1.1, .5, .55, 'rubble');
+  z('cloudSweepA', .42, .85, .45, .85, 'cart');
+  z('cloudSweepB', .58, -1.0, .4, .8, 'baskets');
+  z('mistRun', .5, .9, .5, .55, 'rubble');
+  z('templeCurveA', .46, -.85, .4, .8, 'baskets')
 }
 for (const o of OBST)
   Object.assign(o, (({x,z}) => ({x,z}))(at(o.s, o.t)), {y:axisY(o.s)})

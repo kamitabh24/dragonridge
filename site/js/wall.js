@@ -83,14 +83,14 @@ export async function build({mods={},Q}) {
   const[M,d] = await Promise.all([wallMats(),job]);
   console.log('wall laid in', d.ms+'ms')
   {
-    const a = new Float32Array(256*2*4);
+    const a = new Float32Array(512*2*4);
     d.DR.forEach((l,j) => {
       for (const c in l) {
         const q = l[c];
-        if (q && c < 256) a.set([q[0],q[1],q[2],1], (j*256+ +c)*4)
+        if (q && c < 512) a.set([q[0],q[1],q[2],1], (j*512+ +c)*4)
       }
     });
-    const t = new T.DataTexture(a,256,2,T.RGBAFormat,T.FloatType);
+    const t = new T.DataTexture(a,512,2,T.RGBAFormat,T.FloatType);
     t.needsUpdate = true;
     M.face.uniforms.tDr.value = t;
     M.face.userData.depth.uniforms.tDr.value = t

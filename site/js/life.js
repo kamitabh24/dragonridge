@@ -251,7 +251,7 @@ export async function build({P,mods={}}) {
   flock(1650, -60, 24, 38, 34, 10.5, .36);
   flock(120, 70, -18, 20, 26, 10, .36)
   // those that sit on the wall until somebody comes: along the merlons, a few on the walkway
-  const G0 = [[163,-1,9],[318,-1,11],[867,-1,9],[1238,1,8],[1355,-1,10],[1568,-1,8],[1676,-1,12],[1712,1,7]].map(([s,sd,n]) => ({s,sd,n,i:FL.length,t:1e9}))
+  const G0 = [[163,-1,9],[420,-1,10],[780,1,9],[1140,-1,10],[1560,-1,9],[2020,1,10],[2480,-1,9],[2880,-1,11],[3190,-1,10],[3310,1,8]].map(([s,sd,n]) => ({s,sd,n,i:FL.length,t:1e9}))
   for (const g of G0) {
     g.i = FL.length;
     for (let i = 0;i < g.n;i++) {

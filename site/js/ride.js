@@ -17,9 +17,12 @@ const WB = .62
 // where you come back after a fall: far enough before the next jump to gather speed
 const Z = n => K.zone(n)
 export const SPAWNS = [
-  K.START,Z('sweep1').a,Z('crest').a+2,Z('T2').b+1,Z('sweep2').a+28,Z('land1').a+20,Z('ruinB').a+4,Z('T3').b+1,
-  Z('skyStair').a+34,Z('land2').a+24,Z('T4').b+1,Z('loopB').a+4,Z('loopE').a+18,Z('leapLand').a+16,
-  Z('avenueA').a+4,Z('avenueB').a+4,Z('T5').b+1,Z('valleyStairs').b-18,Z('land3').a+18,Z('finalStraight').a+20
+  K.START,Z('sweep1').a,Z('crest').a+2,Z('eagleSweepA').a+8,Z('ridgeStair1').a+6,Z('T2').b+1,
+  Z('sweep2').a+28,Z('land1').a+20,Z('cliffSweepA').a+8,Z('cliffRun1b').a+4,Z('land1b').a+18,Z('ruinB').a+4,Z('T3').b+1,
+  Z('skyStair').a+34,Z('land2').a+24,Z('dragonSpineA').a+10,Z('dragonStairs').a+6,Z('canyonBendA').a+8,Z('T4').b+1,
+  Z('loopB').a+4,Z('loopE').a+18,Z('leapLand').a+16,Z('avenueA').a+4,Z('avenueB').a+4,
+  Z('pineChute').a+8,Z('land2b').a+18,Z('cloudSweepA').a+10,Z('T5').b+1,
+  Z('valleyStairs').b-18,Z('mistRun').a+10,Z('templeCurveA').a+10,Z('finalDropStairs').a+6,Z('land3').a+18,Z('finalStraight').a+20
 ]
 const COME = s => {
   const n = (a,b) => s > a-2 && s < b+2;
