@@ -1610,3 +1610,12 @@ html.has-touch .tc-mini,
 html.has-touch .tc-trick{
   will-change:transform;
 }
+
+/* v19 Pause Menu Compact Fit (all 7 buttons visible cleanly) */
+#pause{
+  max-height:calc(100vh - 3rem);
+  overflow-y:auto;
+  padding:1.25rem 1.8rem 1.25rem 1.55rem;
+}
+#pause h2{margin-bottom:.75rem;font-size:2.35rem}
+#pause .it{padding:.22rem 0}

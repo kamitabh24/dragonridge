@@ -6,8 +6,8 @@ import * as K from './track.js'
 import {Ride,drawPose} from './ride.js'
 import {pilot} from './pilot.js'
 import {sharpen} from './tex.js'
-import {makeGhost} from './ghost.js?v=20'
-import {makeOverlay,exportRunCard} from './fx_overlay.js?v=20'
+import {makeGhost} from './ghost.js?v=22'
+import {makeOverlay,exportRunCard} from './fx_overlay.js?v=22'
 const Q = new URLSearchParams(location.search), cl = (x,a,b) => Math.min(b, Math.max(a, x)), mix = (a,b,k) => a+(b-a)*k,
   ez = (r,dt) => 1-Math.exp(-r*dt), sm = (a,b,x) => {
     x = cl((x-a)/(b-a), 0, 1);
@@ -46,7 +46,7 @@ if (!Q.has('noui') && document.querySelector('#ui'))
     const mapPts = [], mapTw = [];
     for (let s = 0; s <= K.LEN; s += 16) { const o = K.at(Math.min(s, K.LEN - .1), 0); mapPts.push([o.x, o.z]) }
     for (const w of K.TOWERS) { const o = K.at(w.sm, 0); mapTw.push({id:w.id, x:o.x, z:o.z, p:cl((w.sm - K.START) / span, 0, 1)}) }
-    ui = (await import('./ui.js?v=20')).makeUI({towers:twFracs, totalKm:+(span / 1000).toFixed(2), map:{pts:mapPts, towers:mapTw, bounds:K.BOUNDS}})
+    ui = (await import('./ui.js?v=22')).makeUI({towers:twFracs, totalKm:+(span / 1000).toFixed(2), map:{pts:mapPts, towers:mapTw, bounds:K.BOUNDS}})
   }catch(e){console.warn('ui', e.message)}
 const REAL = !ui.stub;
 if (TEST) ui.autoPause = false
@@ -130,31 +130,31 @@ function applyLivery() {
 
 const IS_MOB = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || (typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches);
 const LEVEL = {
-  high:   { s:.82, v:18, c:40, osc:.96, maxP:1920*1080, dpr:1.15, sh:[1536,1024,1024], pn:5, ao:10 },
-  medium: { s:.70, v:10, c:24, osc:.86, maxP:1440*810,  dpr:1.00, sh:[1024,768,512],   pn:3, ao:5  },
-  low:    { s:.62, v:6,  c:14, osc:.76, maxP:1152*648,  dpr:1.00, sh:[512,512,512],    pn:1, ao:0  },
-  tiny:   { s:.52, v:5,  c:12, osc:.66, maxP:960*540,   dpr:1.00, sh:[512,512,512],    pn:1, ao:0  }
+  high:   { s:.92, v:16, c:40, osc:1.00, maxP:1920*1080, dpr:1.25, sh:[1536,1024,1024], pn:6, ao:8  },
+  medium: { s:.78, v:10, c:26, osc:1.00, maxP:1920*1080, dpr:1.00, sh:[1024,768,512],   pn:4, ao:5  },
+  low:    { s:.68, v:6,  c:16, osc:.94,  maxP:1600*900,  dpr:1.00, sh:[768,512,512],    pn:2, ao:0  },
+  tiny:   { s:.58, v:5,  c:12, osc:.82,  maxP:1280*720,  dpr:1.00, sh:[512,512,512],    pn:1, ao:0  }
 }, LEVEL_MOB = {
-  high:   { s:.76, v:10, c:24, osc:.90, maxP:1152*648,  dpr:1.10, sh:[1024,512,512],   pn:3, ao:5  },
-  medium: { s:.68, v:6,  c:16, osc:.82, maxP:960*540,   dpr:1.00, sh:[512,512,512],    pn:1, ao:0  },
-  low:    { s:.58, v:5,  c:12, osc:.74, maxP:854*480,   dpr:1.00, sh:[512,512,512],    pn:1, ao:0  },
-  tiny:   { s:.50, v:4,  c:10, osc:.64, maxP:768*432,   dpr:1.00, sh:[512,512,512],    pn:1, ao:0  }
+  high:   { s:.80, v:10, c:24, osc:.96,  maxP:1280*720,  dpr:1.15, sh:[1024,512,512],   pn:3, ao:5  },
+  medium: { s:.72, v:6,  c:16, osc:.92,  maxP:1152*648,  dpr:1.00, sh:[512,512,512],    pn:2, ao:0  },
+  low:    { s:.64, v:5,  c:12, osc:.86,  maxP:960*540,   dpr:1.00, sh:[512,512,512],    pn:1, ao:0  },
+  tiny:   { s:.54, v:4,  c:10, osc:.76,  maxP:854*480,   dpr:1.00, sh:[512,512,512],    pn:1, ao:0  }
 }, getCfg = q => ((IS_MOB || ui.touchMode) ? LEVEL_MOB : LEVEL)[q] || LEVEL.high, QI = ['high','medium','low','tiny']   // v: steps through the mist, c: through the clouds
 // steps of the automatic quality: [share of the full sharpness that is drawn, amount of detail, size of the finished picture, cost for the graphics card]. The picture is always rebuilt to its finished size
 // det: least index in QI, raised when the processor is the slow part
 const STEPS = [
-  [.86,'high',1.00,1.00],
-  [.80,'high',.96,.88],
-  [.72,'high',.94,.76],
-  [.66,'high',.90,.66],
-  [.74,'medium',.88,.50],
-  [.66,'medium',.84,.42],
-  [.58,'medium',.80,.35],
-  [.68,'low',.78,.24],
-  [.60,'low',.75,.19],
-  [.54,'low',.72,.15],
-  [.54,'tiny',.68,.12],
-  [.48,'tiny',.62,.09]
+  [.92,'high',1.00,1.00],
+  [.84,'high',1.00,.88],
+  [.76,'high',1.00,.76],
+  [.82,'medium',1.00,.60],
+  [.74,'medium',1.00,.50],
+  [.66,'medium',.96,.42],
+  [.74,'low',.96,.30],
+  [.68,'low',.94,.24],
+  [.60,'low',.90,.19],
+  [.54,'low',.86,.15],
+  [.56,'tiny',.82,.12],
+  [.50,'tiny',.76,.09]
 ];
 let lv = -1, top = 0, det = 0, osc = 1
 const first = () => {
@@ -190,7 +190,7 @@ function quality() {
   P.shadowSize(lvCfg.sh[0], lvCfg.sh[1], lvCfg.sh[2]);
   U.uPN.value = lvCfg.pn;
   P.ao.uniforms.uAOn.value = lvCfg.ao;
-  P.comp.uniforms.uAO.value = lvCfg.ao >= 8 ? 1 : lvCfg.ao > 0 ? .65 : 0;
+  P.comp.uniforms.uAO.value = lvCfg.ao >= 7 ? 1 : lvCfg.ao > 0 ? .65 : 0;
   const fastPost = (P.lite > 1 || (P.mob && P.lite > 1)) ? 2 : (P.lite == 1 || P.mob) ? 1 : 0;
   P.taa.uniforms.uFast.value = fastPost;
   P.fin.uniforms.uFast.value = fastPost;

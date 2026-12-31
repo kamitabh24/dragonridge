@@ -62,7 +62,7 @@ vec4 coverMap(vec2 w,float l){return textureLod(tCan,vec3((w-NO)/4096.,2.),l);}
 const SCANS = 4          // assets/terrain/g0..g3_{c,n}.webp: leaves_forest_ground, forest_leaves_02, marble_cliff_05, aerial_rocks_02 (own smaller copies)
 const ARR = `uniform mediump sampler2DArray tGA,tGB;uniform float uLq;          // uLq: 0 full picture, 1 low, 2 tiny: the costly parts are left out where a small picture does not show them
 // repeat-free: three turned copies on a triangle grid, the highest wins
-void S3(float l,vec2 uv,vec2 dx,vec2 dy,out vec3 A,out vec4 B){if(uLq>1.5){A=textureGrad(tGA,vec3(uv,l),dx,dy).rgb;B=textureGrad(tGB,vec3(uv,l),dx,dy);return;}vec2 q=mat2(1.,0.,.57735,1.1547)*uv*1.25,b=floor(q);vec3 f=vec3(fract(q),0.);f.z=1.-f.x-f.y;vec3 w;vec2 v1,v2,v3;if(f.z>0.){w=f.zyx;v1=b;v2=b+vec2(0,1);v3=b+vec2(1,0);}else{w=vec3(-f.z,1.-f.y,1.-f.x);v1=b+vec2(1,1);v2=b+vec2(1,0);v3=b+vec2(0,1);}
+void S3(float l,vec2 uv,vec2 dx,vec2 dy,out vec3 A,out vec4 B){if(uLq>1.5||max(dot(dx,dx),dot(dy,dy))>.0042){A=textureGrad(tGA,vec3(uv,l),dx,dy).rgb;B=textureGrad(tGB,vec3(uv,l),dx,dy);return;}vec2 q=mat2(1.,0.,.57735,1.1547)*uv*1.25,b=floor(q);vec3 f=vec3(fract(q),0.);f.z=1.-f.x-f.y;vec3 w;vec2 v1,v2,v3;if(f.z>0.){w=f.zyx;v1=b;v2=b+vec2(0,1);v3=b+vec2(1,0);}else{w=vec3(-f.z,1.-f.y,1.-f.x);v1=b+vec2(1,1);v2=b+vec2(1,0);v3=b+vec2(0,1);}
  A=vec3(0.);B=vec4(0.);float W=0.;w*=w*w;for(int i=0;i<3;i++){float k=i==0?w.x:i==1?w.y:w.z;if(k<.004)continue;vec2 v=i==0?v1:i==1?v2:v3,r=h22(v+3.1);float a=r.x*6.283,s=sin(a),c=cos(a);mat2 R=mat2(c,s,-s,c);vec3 u=vec3(R*uv+r*7.,l);vec4 n=textureGrad(tGB,u,R*dx,R*dy);k*=.12+n.a*n.a;n.xy=(transpose(R)*(n.xy*2.-1.))*.5+.5;A+=textureGrad(tGA,u,R*dx,R*dy).rgb*k;B+=n*k;W+=k;}A/=W;B/=W;}
 // scan l laid on the rock from the side it faces; sc = metres per tile, b = plane weights, o = place and mirror (w) of this block in the scan: no two blocks show the same piece
 void TR(float l,float sc,vec3 W,vec3 X,vec3 Y,vec3 b,vec4 o,out vec3 A,out vec4 B,out vec3 dN){A=vec3(0.);B=vec4(0.);dN=vec3(0.);vec3 f=vec3(o.w,1.,o.w);X*=f/sc;Y*=f/sc;W=W*f/sc+o.xyz;
@@ -117,7 +117,7 @@ if(cw<.995){
  // ---- granite: every block takes its own piece of the scan
  if(rk>.004){vec4 o=vec4(0.,0.,0.,1.),rb=vec4(.5);float kb=smoothstep(420.,300.,D);if(kd>.01&&kb>ign(gl_FragCoord.xy+11.)){vec2 q=abs(w-uDc.xy);bool c0=max(q.x,q.y)<100.;ivec2 i=clamp(ivec2(((c0?(w-uDc.xy)/256.:(w-uDc.zw)/1024.)+.5)*1024.),ivec2(0),ivec2(1023));float a=texelFetch(tCa,ivec3(i,c0?2:3),0).a;rb=fract(a*vec4(17.31,41.73,93.17,7.77)+.13);o=vec4(rb.xyz*vec3(7.3,3.1,5.7),rb.w<.5?1.:-1.);}
   float jn=1.,fk=smoothstep(.8,1.9,length(M1.xz)/M1.y)*smoothstep(170.,100.,D)*kd;
-  if(fk>.01&&uLq<.85){vec3 Q=vec3(W.x*.857+W.z*.515,W.y,W.z*.857-W.x*.515),dl,d2;Q.y+=Q.x*.22-Q.z*.13;vec3 wa=vec3(vn(w*.23,21u)+vn(vec2(Q.x,W.y)*.21,26u),vn(w*.19,27u)*2.,vn(w*.23,22u)+vn(vec2(Q.z,W.y)*.21,28u))-1.;float e,e2=.5;vec4 ra=vor((Q+wa*1.5)/vec3(4.7,3.,3.5),5u,.86,dl,e),rc=uLq<.25?vor((Q+wa*.6+ra.xyz*9.)/vec3(1.55,1.,1.25),7u,.88,d2,e2):vec4(.5);float wb=uLq<.25?smoothstep(.24,.54,vn(vec2(w.x+W.y*.6,w.y-W.y*.5)*.13,25u)):0.;
+  if(fk>.01&&uLq<.85){vec3 Q=vec3(W.x*.857+W.z*.515,W.y,W.z*.857-W.x*.515),dl,d2;Q.y+=Q.x*.22-Q.z*.13;vec3 wa=vec3(vn(w*.23,21u)+vn(vec2(Q.x,W.y)*.21,26u),vn(w*.19,27u)*2.,vn(w*.23,22u)+vn(vec2(Q.z,W.y)*.21,28u))-1.;float e,e2=.5;bool doR2=uLq<.25&&D<95.;vec4 ra=vor((Q+wa*1.5)/vec3(4.7,3.,3.5),5u,.86,dl,e),rc=doR2?vor((Q+wa*.6+ra.xyz*9.)/vec3(1.55,1.,1.25),7u,.88,d2,e2):vec4(.5);float wb=doR2?smoothstep(.24,.54,vn(vec2(w.x+W.y*.6,w.y-W.y*.5)*.13,25u)):0.;
    vec3 t=(ra.yzw-.5)*1.7+(rc.yzw-.5)*1.15*wb+dl/(length(dl)+.01)*(1.-smoothstep(0.,.13,e))*.7+d2/(length(d2)+.01)*(1.-smoothstep(0.,.16,e2))*.45*wb;M1=normalize(M1+vec3(t.x*.857-t.z*.515,t.y*.8,t.x*.515+t.z*.857)*fk);jn=mix(1.,mix(.35,1.,smoothstep(.01,.075,e))*mix(1.,mix(.5,1.,smoothstep(.01,.09,e2)),wb)*(.8+.4*ra.x),fk);o.xyz=mix(o.xyz,rc.xyz*vec3(7.3,3.1,5.7)*step(.3,wb)+ra.xyz*3.,step(.5,fk));}   // a steep face has too few samples in the relief map: its blocks and joints are worked out here, in space
   vec3 dN;granite(W,dWx,dWy,M1,o,rb,D,c,n,dN);float h2=ht(n);vec3 rN=normalize(M1+dN);
   c*=(1.+cx*.45)*jn;                                                                                                       // worn edges are paler, joints darker
@@ -130,8 +130,10 @@ if(cw<.995){
  // under real trees: shade and fallen leaves of their colour
  float un=0.;if(tr_>0.){vec4 cc=coverMap(w,0.);un=tr_*smoothstep(.1,.6,cc.a)*smoothstep(150.,300.,D);gA=mix(gA,cc.rgb*.55,un*.6);gO*=1.-.45*un;}
  // own light for the ground: litter and rough rock have no sheen against the sun, the standard formula gives them one
- float a=ign(gl_FragCoord.xy),sh=shad(vP,M1,a)*lit*smoothstep(-.05,.06,dot(M1,uSunD))*(1.-.8*un),nl=dot(gN,uSunD),nv=max(.05,dot(gN,V));vec3 sc=sunAt(W.y)*sh,H=normalize(uSunD+V);
- vec3 o=gA*(sc*sat(nl)*mix(1.,gO,.35)+skyl(gN,vec3(.16,.115,.07),lit*csh(W)*mix(.35,1.,gO))*gO*mix(1.,gO,.5));float sp=mix(.45,1.,wet0);o+=sc*sat(nl)*min(ggx(sat(dot(gN,H)),nv,max(nl,.02),gR*gR)*PI,mix(8.,40.,wet0))*(.04+.4*pow(1.-sat(dot(H,V)),5.))*gO*gO*sp;o+=env(reflect(-V,gN),max(gR,.4-.25*wet0))*(.03+(.25+.5*wet0)*pow(1.-nv,5.)*(1.-gR))*gO;emi+=o*(1.-cw);}
+ float nlM=lit*smoothstep(-.05,.06,dot(M1,uSunD))*(1.-.8*un),sh=nlM>1e-4?shad(vP,M1,ign(gl_FragCoord.xy))*nlM:0.,nl=dot(gN,uSunD),nv=max(.05,dot(gN,V));
+ vec3 o=gA*skyl(gN,vec3(.16,.115,.07),lit*csh(W)*mix(.35,1.,gO))*gO*mix(1.,gO,.5);
+ if(sh>1e-4&&nl>0.){vec3 sc=sunAt(W.y)*sh,H=normalize(uSunD+V);float sp=mix(.45,1.,wet0);o+=gA*sc*nl*mix(1.,gO,.35)+sc*nl*min(ggx(sat(dot(gN,H)),nv,max(nl,.02),gR*gR)*PI,mix(8.,40.,wet0))*(.04+.4*pow(1.-sat(dot(H,V)),5.))*gO*gO*sp;}
+ float f5=1.-nv;f5=f5*f5*f5*f5*f5;o+=env(reflect(-V,gN),max(gR,.4-.25*wet0))*(.03+(.25+.5*wet0)*f5*(1.-gR))*gO;emi+=o*(1.-cw);}
 alb=vec3(0.);ao=0.;ro=1.;N=vec3(0.,1.,0.);G=-uSunD;
 // ---- the forest from afar: round crowns with their own shade
 if(cw>.004){float cav=smoothstep(.15,.6,cvS);vec2 u=w/${TILE}.;float lo=max(0.,log2(D*${(1024/TILE/1300).toFixed(6)})),hh=0.;
@@ -145,7 +147,7 @@ if(cw>.004){float cav=smoothstep(.15,.6,cvS);vec2 u=w/${TILE}.;float lo=max(0.,l
  float con=i0.z,v1=i0.x,v2=i0.y;vec3 c=cn.rgb;float au=sat((c.r-c.g*.9)*14.);
  vec3 gr=vec3(.026,.036,.014),go=vec3(.21,.125,.018),re=vec3(.17,.035,.012);
  vec3 t=mix(c,gr,con*.75);t=mix(t,mix(go,re,smoothstep(.4,.8,v2))*(.6+.6*v1),smoothstep(.62,.9,v1+au*.35)*(1.-con)*.8*au);t*=.62+.76*v2;
- vec3 sc=sunAt(W.y)*sl;float nl=dot(cN,uSunD);
+ vec3 sc=sl>1e-4?sunAt(W.y)*sl:vec3(0.);float nl=dot(cN,uSunD);
  t=mix(vec3(.050,.040,.020),t,ex);vec3 o=t*sc*sat(nl*.8+.2)+t*vec3(1.6,1.2,.45)*sc*pow(sat(dot(-V,uSunD)),4.)*.9*hh*hh+t*mix(env(cN,.5),env(M,.45),.35)*mix(.35,1.,c0.w)*mix(.5,1.,cav)*mix(.40,1.,smoothstep(.15,.52,cvL))*mix(vec3(.80,.94,1.10),vec3(1.12,1.,.86),smoothstep(.30,.66,cvL));
  emi+=o*cw;}
 `
@@ -161,12 +163,12 @@ vec3 n=normalize(vec3(-s.x,1.,-s.y));float nv=max(.02,dot(n,V));vec3 R=reflect(-
 vec3 sky=env(R,.10+.36*R.y*R.y),rc=sky;float rv=1.,j=ign(gl_FragCoord.xy),hit=0.,t=1.+D*.006,pt=0.;
 // 1. the last picture
 vec3 o1=W-uPCp,sr=sky;float t0=t,te=0.;
-if(uSSR>.5){int nS=uLq>.25?10:16;float g=pow(4200./t,1./float(nS));bool on=true;t*=mix(.8,1.25,j);for(int i=0;i<16;i++){if(i>=nS)break;vec3 q=o1+R*t;vec4 c=uPVr*vec4(q,1.);vec2 u=c.xy/c.w*.5+.5;if(c.w<=0.||any(lessThan(u,vec2(.002)))||any(greaterThan(u,vec2(.998)))){on=false;break;}
+if(uSSR>.5){int nS=uLq>.85?10:uLq>.25?14:20;float g=pow(4200./t,1./float(nS));bool on=true;t*=mix(.8,1.25,j);for(int i=0;i<16;i++){if(i>=nS)break;vec3 q=o1+R*t;vec4 c=uPVr*vec4(q,1.);vec2 u=c.xy/c.w*.5+.5;if(c.w<=0.||any(lessThan(u,vec2(.002)))||any(greaterThan(u,vec2(.998)))){on=false;break;}
   float l=length(q),z=textureLod(tPD,u,0.).b;if(z>0.&&z<l&&z>l-(t-pt)*1.4-1.2-.01*l){float a=pt,b=t;int nB=uLq>.25?3:4;for(int k=0;k<4;k++){if(k>=nB)break;float m=(a+b)*.5;vec3 e=o1+R*m;vec4 d=uPVr*vec4(e,1.);float y=textureLod(tPD,d.xy/d.w*.5+.5,0.).b;if(y>0.&&y<length(e))b=m;else a=m;}
    q=o1+R*b;c=uPVr*vec4(q,1.);u=c.xy/c.w*.5+.5;l=length(q);z=textureLod(tPD,u,0.).b;if(z>0.&&abs(z-l)<.6+(b-a)*3.+.012*l){vec2 e=min(u,1.-u);hit=smoothstep(0.,.05,min(e.x,e.y))*smoothstep(4200.,2600.,b);sr=min(textureLod(tPC,u,0.).rgb,vec3(30.));rv=1.-hit;te=b;break;}}
   pt=t;te=t;t*=g;}}
 // 2. the height map: steps as long as the free air under the ray allows
-if(hit<.98){t=max(2.+D*.01,te*.8);pt=te*.6;float ts=t;int nH=uLq>.85?10:uLq>.25?14:22;float kH=uLq>.85?2.4:uLq>.25?1.8:1.3;int nB=uLq>.85?2:uLq>.25?3:4;for(int i=0;i<22;i++){if(i>=nH)break;vec3 q=W+R*t;if(q.y>1000.||t>13000.)break;float cn=q.y<900.?canopyMap(q.xz).a:0.,h=hT(q.xz)+7.*cn*smoothstep(20.,70.,t);float f=q.y-h;if(f<0.){float a=pt,b=t;for(int k=0;k<4;k++){if(k>=nB)break;float m=(a+b)*.5;vec3 p=W+R*m;if(p.y<hT(p.xz)+7.*cn*smoothstep(20.,70.,m))b=m;else a=m;}t=b;q=W+R*t;vec3 l=lakeLand(q,R,t);float tt=t+D*.3;vec3 hz=env(normalize(vec3(R.x,.05,R.z)),.7);l=mix(l,hz,1.-exp(-tt*.00011));rc=l;rv=0.;break;}pt=t;t+=max(2.+t*.085*kH,f*.62*kH);}}
+if(hit<.98){t=max(2.+D*.01,te*.8);pt=te*.6;float ts=t;int nH=uLq>.85?18:uLq>.25?22:28;float kH=uLq>.85?1.45:uLq>.25?1.25:1.10;int nB=uLq>.85?3:4;for(int i=0;i<22;i++){if(i>=nH)break;vec3 q=W+R*t;if(q.y>1000.||t>13000.)break;float cn=q.y<900.?canopyMap(q.xz).a:0.,h=hT(q.xz)+7.*cn*smoothstep(20.,70.,t);float f=q.y-h;if(f<0.){float a=pt,b=t;for(int k=0;k<4;k++){if(k>=nB)break;float m=(a+b)*.5;vec3 p=W+R*m;if(p.y<hT(p.xz)+7.*cn*smoothstep(20.,70.,m))b=m;else a=m;}t=b;q=W+R*t;vec3 l=lakeLand(q,R,t);float tt=t+D*.3;vec3 hz=env(normalize(vec3(R.x,.05,R.z)),.7);l=mix(l,hz,1.-exp(-tt*.00011));rc=l;rv=0.;break;}pt=t;t+=max(2.+t*.085*kH,f*.62*kH);}}
 rc=mix(rc,sr,hit);
 float F=.02+.98*pow(1.-nv,5.);F=mix(F,F*.9,.3);
 // body of the water: green-grey, the gravel of the bed shows through at the edge
@@ -491,7 +493,7 @@ void main(){const float n=32.;vec2 p=vU*n,b=floor(p);float H=0.;vec4 I=vec4(.5,.
   const LANDD = HGL+DET+GLSL+ARR+CANA+AMB+reliefGLSL(LAKE, GP)+'uniform sampler2D tNn;uniform highp sampler2DArray tNf;uniform mediump sampler2DArray tCa;uniform float uFo;\n'
   const land = mat({
     vdecl:HGL+DET+'uniform vec3 uCamW;'+VERTH+LANDV,
-    vert:`{p=land(vI.xy,position.xz,int(vI.w+.5));vU=p.xz;n=vec3(0.,1.,0.);}`,uni,decl:LANDD,frag:lk_(FRAG)+DBG
+    vert:`{p=land(vI.xy,position.xz,int(vI.w+.5));vU=p.xz;n=vec3(0.,1.,0.);}`,uni,decl:LANDD,frag:lk_(FRAG)+DBG,raw:true
   })
   const IM = (g,m,n) => {
     const o = new T.InstancedMesh(g,m,n), id = new T.Matrix4;
@@ -511,7 +513,7 @@ void main(){const float n=32.;vec2 p=vU*n,b=floor(p);float H=0.;vec4 I=vec4(.5,.
   const wm = mat({
     vert:`p.xz*=vec2(11000.,14600.);`,
     uni:{...hdU,...uL,uLq,tCan:uni.tCan,tNf:uni.tNf,tGA:uni.tGA,tWv:val(rW.texture)},decl:lk_(HGL+DET+CANA+LAKEL),
-    frag:lk_(LAKEF)
+    frag:lk_(LAKEF),raw:true
   });
   wm.polygonOffset = true;
   wm.polygonOffsetFactor = -1;
@@ -618,7 +620,7 @@ void main(){const float n=32.;vec2 p=vU*n,b=floor(p);float H=0.;vec4 I=vec4(.5,.
       if (st && st.q !== lq) {
         lq = st.q;
         uLq.value = lq == 'tiny' ? 2 : lq == 'low' ? 1 : lq == 'medium' ? .5 : 0;
-        for (let i = 0;i < 10;i++) uRL.value[i] = RR[i] = RL[i]*(lq == 'tiny' ? .34 : lq == 'low' ? .42 : lq == 'medium' ? .68 : .90)
+        for (let i = 0;i < 10;i++) uRL.value[i] = RR[i] = RL[i]*(lq == 'tiny' ? .45 : lq == 'low' ? .65 : lq == 'medium' ? .85 : 1.0)
       }
       C.updateMatrixWorld();
       pm.multiplyMatrices(C.projectionMatrix, C.matrixWorldInverse);
@@ -658,7 +660,7 @@ void main(){const float n=32.;vec2 p=vU*n,b=floor(p);float H=0.;vec4 I=vec4(.5,.
       uFo.value = FO_ && cV && mods?.forest ? 1 : 0;
       uL.tPC.value = P.h0.textures[0];
       uL.tPD.value = P.geo.textures[1];
-      uL.uSSR.value = P.fresh || !P.pvr || !P.cp || lq == 'low' || lq == 'tiny' || (P.mob && lq == 'medium') ? 0 : 1;
+      uL.uSSR.value = P.fresh || !P.pvr || !P.cp || lq == 'tiny' || (P.mob && (lq == 'low' || lq == 'medium')) ? 0 : 1;
       if (P.pvr) {
         uL.uPVr.value.copy(P.pvr);
         if (P.pj2)
