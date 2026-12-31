@@ -6,8 +6,8 @@ import * as K from './track.js'
 import {Ride,drawPose} from './ride.js'
 import {pilot} from './pilot.js'
 import {sharpen} from './tex.js'
-import {makeGhost} from './ghost.js'
-import {makeOverlay,exportRunCard} from './fx_overlay.js'
+import {makeGhost} from './ghost.js?v=20'
+import {makeOverlay,exportRunCard} from './fx_overlay.js?v=20'
 const Q = new URLSearchParams(location.search), cl = (x,a,b) => Math.min(b, Math.max(a, x)), mix = (a,b,k) => a+(b-a)*k,
   ez = (r,dt) => 1-Math.exp(-r*dt), sm = (a,b,x) => {
     x = cl((x-a)/(b-a), 0, 1);
@@ -46,7 +46,7 @@ if (!Q.has('noui') && document.querySelector('#ui'))
     const mapPts = [], mapTw = [];
     for (let s = 0; s <= K.LEN; s += 16) { const o = K.at(Math.min(s, K.LEN - .1), 0); mapPts.push([o.x, o.z]) }
     for (const w of K.TOWERS) { const o = K.at(w.sm, 0); mapTw.push({id:w.id, x:o.x, z:o.z, p:cl((w.sm - K.START) / span, 0, 1)}) }
-    ui = (await import('./ui.js')).makeUI({towers:twFracs, totalKm:+(span / 1000).toFixed(2), map:{pts:mapPts, towers:mapTw, bounds:K.BOUNDS}})
+    ui = (await import('./ui.js?v=20')).makeUI({towers:twFracs, totalKm:+(span / 1000).toFixed(2), map:{pts:mapPts, towers:mapTw, bounds:K.BOUNDS}})
   }catch(e){console.warn('ui', e.message)}
 const REAL = !ui.stub;
 if (TEST) ui.autoPause = false
@@ -128,7 +128,7 @@ function applyLivery() {
   mods.rider?.setLivery?.(liv.paint, liv.jersey, liv.custom);
 }
 
-const IS_MOB = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || matchMedia('(pointer:coarse)').matches;
+const IS_MOB = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || (typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches);
 const LEVEL = {
   high:   { s:.82, v:18, c:40, osc:.96, maxP:1920*1080, dpr:1.15, sh:[1536,1024,1024], pn:5, ao:10 },
   medium: { s:.70, v:10, c:24, osc:.86, maxP:1440*810,  dpr:1.00, sh:[1024,768,512],   pn:3, ao:5  },
@@ -236,7 +236,7 @@ const key = {},
   A = (...k) => k.some(x => key[x]) ? 1 : 0
 const GAMEK = new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','ShiftLeft','ShiftRight','KeyE','KeyQ','KeyR','KeyF','KeyM','KeyC','KeyV'])
 // ---- Sector Select & Jump Practice Presets ----
-const Z_ = t => K.zone(t);
+const Z_ = t => K.zone(t) || { a: K.START, b: K.START + 20 };
 const SECTORS = [
   { id:'full',    cat:'sector', name:'Full Course',       sub:'3.4 KM · Sunrise to Lake Gate',     s:K.START,                 v:0  },
   { id:'T2',      cat:'sector', name:'Sector 2 · Cliffs', sub:'Tower 2 · Twin Ruin Gaps',          s:Z_('T2').b + 2,          v:8  },

@@ -2,7 +2,7 @@
 // 1) Dynamic 2D Canvas overlay for 68+ km/h radial wind speed-lines, Autumn Gusts leaves & Light Rain streaks
 // 2) 1200x630 Studio Shareable Run Card PNG generator with sunrise art, medal, telemetry & unlocked badges
 
-const IS_MOB = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || matchMedia('(pointer:coarse)').matches
+const IS_MOB = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || (typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches)
 export function makeOverlay() {
   const cv = document.createElement('canvas')
   cv.id = 'fx2d'
@@ -24,8 +24,9 @@ export function makeOverlay() {
   addEventListener('resize', resize)
 
   // Speed-line pool (42 radial edge streaks)
-  const LINES = Array.from({ length: IS_MOB ? 22 : 42 }, (_, i, arr) => ({
-    a: (i / arr.length) * Math.PI * 2 + (Math.random() - .5) * .12,
+  const N_LINES = IS_MOB ? 22 : 42
+  const LINES = Array.from({ length: N_LINES }, (_, i) => ({
+    a: (i / N_LINES) * Math.PI * 2 + (Math.random() - .5) * .12,
     ph: Math.random(),
     sp: .75 + Math.random() * .9,
     len: .14 + Math.random() * .16,
@@ -159,6 +160,7 @@ export async function exportRunCard({ timeStr, medal, score = 0, topSpeed = 0, j
   const c = document.createElement('canvas')
   c.width = W; c.height = H
   const g = c.getContext('2d')
+  const rrect = (x,y,w,h,r) => { if (g.roundRect) rrect(x,y,w,h,r); else g.rect(x,y,w,h) }
 
   // Background fallback sunrise gradient
   const bgGrad = g.createLinearGradient(0, 0, W, H)
@@ -175,7 +177,7 @@ export async function exportRunCard({ timeStr, medal, score = 0, topSpeed = 0, j
       im.crossOrigin = 'anonymous'
       im.onload = () => res(im)
       im.onerror = rej
-      im.src = 'assets/ui/menu.webp'
+      im.src = 'assets/ui/rr3_01.webp?v=20'
     })
     const sc = Math.max(W / img.width, H / img.height)
     const dw = img.width * sc, dh = img.height * sc
@@ -221,7 +223,7 @@ export async function exportRunCard({ timeStr, medal, score = 0, topSpeed = 0, j
   g.strokeStyle = medalCols.bd
   g.lineWidth = 2
   g.beginPath()
-  g.roundRect(W - 290, 58, 226, 56, 28)
+  rrect(W - 290, 58, 226, 56, 28)
   g.fill()
   g.stroke()
   g.fillStyle = medalCols.tx
@@ -253,7 +255,7 @@ export async function exportRunCard({ timeStr, medal, score = 0, topSpeed = 0, j
     g.strokeStyle = 'rgba(255,255,255,0.16)'
     g.lineWidth = 1.5
     g.beginPath()
-    g.roundRect(cx, startY, cardW, cardH, 14)
+    rrect(cx, startY, cardW, cardH, 14)
     g.fill()
     g.stroke()
     g.fillStyle = 'rgba(205,220,240,0.68)'
@@ -274,7 +276,7 @@ export async function exportRunCard({ timeStr, medal, score = 0, topSpeed = 0, j
       g.strokeStyle = 'rgba(255,190,107,0.52)'
       g.lineWidth = 1.2
       g.beginPath()
-      g.roundRect(bx, 524, tw, 32, 16)
+      rrect(bx, 524, tw, 32, 16)
       g.fill()
       g.stroke()
       g.fillStyle = '#ffe0a8'

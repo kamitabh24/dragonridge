@@ -99,7 +99,7 @@ const el = (tag,cls,...kids) => {
   e.append(...kids);
   return e
 }
-const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches
+const calm = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion:reduce)').matches
 // ---- drawings of keys
 const ARROW = {ArrowUp:0,ArrowRight:90,ArrowDown:180,ArrowLeft:270}, NAME = {ShiftLeft:'Shift',Escape:'Esc'}
 let layout = null
