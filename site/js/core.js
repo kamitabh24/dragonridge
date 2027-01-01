@@ -47,9 +47,9 @@ void atmos(float h,vec3 d,float t0,float t1,int n,float j,out vec3 L,out vec3 Tr
  for(int i=0;i<n;i++){float f=(float(i)+1.)/float(n);float p1=t0+(t1-t0)*f*f,dt=p1-p0,t=p0+dt*j;p0=p1;float hh=max(0.,htAt(h,d,t));vec3 up=normalize(vec3(d.x*t,RG+h+d.y*t,d.z*t));float ms=dot(up,uSunD);vec3 q=dens(hh),e=ext(q),s=bR*q.x*pr+vec3(bMs*q.y*pm);vec3 S=(s*trans(hh,ms)+(bR*q.x+bMs*q.y)*msAt(hh,ms))*uE*PI;vec3 k=exp(-e*dt);L+=Tr*(S-S*k)/max(e,vec3(1e-9));Tr*=k;}}
 vec2 dirUV(vec3 d){return vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5);}
 vec3 env(vec3 d,float r){return textureLod(tEnv,dirUV(d),r*6.).rgb;}
-uniform float uPN;float pcf(sampler2DShadow s,vec3 q,float r,float a){if(uPN<1.5)return textureLod(s,q,0.);float o=0.;int n=int(uPN);for(int i=0;i<n;i++){float f=(float(i)+a)/uPN,t=a*6.283+float(i)*2.3999;o+=textureLod(s,vec3(q.xy+r*sqrt(f)*vec2(cos(t),sin(t)),q.z),0.);}return o/uPN;}
+uniform float uPN;float pcf(sampler2DShadow s,vec3 q,float r,float a){if(uPN<1.5)return texture(s,q);float o=0.;int n=int(uPN);for(int i=0;i<n;i++){float f=(float(i)+a)/uPN,t=a*6.283+float(i)*2.3999;o+=texture(s,vec3(q.xy+r*sqrt(f)*vec2(cos(t),sin(t)),q.z));}return o/uPN;}
 // one tap, for the mist
-float shad1(vec3 p){vec3 q=(uSM[1]*vec4(p,1.)).xyz;if(all(lessThan(abs(q-.5),vec3(.49))))return textureLod(uS1,q-vec3(0,0,uSB.y),0.);q=(uSM[2]*vec4(p,1.)).xyz;if(all(lessThan(abs(q-.5),vec3(.49))))return textureLod(uS2,q-vec3(0,0,uSB.z),0.);return 1.;}
+float shad1(vec3 p){vec3 q=(uSM[1]*vec4(p,1.)).xyz;if(all(lessThan(abs(q-.5),vec3(.49))))return texture(uS1,q-vec3(0,0,uSB.y));q=(uSM[2]*vec4(p,1.)).xyz;if(all(lessThan(abs(q-.5),vec3(.49))))return texture(uS2,q-vec3(0,0,uSB.z));return 1.;}
 // baked field map: x = height below which the mountains shade the point, y = top of the valley mist, z = its density 0..1, w = distance to the wall
 vec4 field(vec2 w){vec2 u=(w-uFB.xy)*uFB.z;if(uFB.w<.5||any(lessThan(u,vec2(0.)))||any(greaterThan(u,vec2(1.))))return vec4(-9e3,-9e3,0.,9e3);return textureLod(tFd,u,0.);}
 float sunM(vec3 w){float h=field(w.xz).x;return smoothstep(-5.,9.,w.y-h);}
@@ -222,8 +222,9 @@ export class Pipe{
     })
     const f = {type:T.HalfFloatType,depthBuffer:false,generateMipmaps:false},
       LT = (w,h,x) => new T.WebGLRenderTarget(w,h,{...f,minFilter:T.LinearFilter,magFilter:T.LinearFilter,...x})
-    this.rTr = LT(512, 128, {type:T.FloatType});
-    this.rMs = LT(48, 48, {type:T.FloatType});
+    const lutTy = (r.extensions.has('EXT_color_buffer_float') && r.extensions.has('OES_texture_float_linear')) ? T.FloatType : T.HalfFloatType;
+    this.rTr = LT(512, 128, {type:lutTy});
+    this.rMs = LT(48, 48, {type:lutTy});
     this.rEnv = LT(256, 128, {generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,wrapS:T.RepeatWrapping})
     this.lut(fmat(`void main(){float H=sqrt(RT*RT-RG*RG),rho=H*vU.y,r=sqrt(rho*rho+RG*RG),a=RT-r,b=rho+H,D=a+vU.x*(b-a),mu=D==0.?1.:clamp((H*H-rho*rho-D*D)/(2.*r*D),-1.,1.);vec3 s=vec3(0.);for(int i=0;i<200;i++){float t=D*(float(i)+.5)/200.;s+=ext(dens(sqrt(r*r+t*t+2.*r*mu*t)-RG))*D/200.;}o0=vec4(exp(-s),1.);}`), this.rTr);
     U.tTr.value = this.rTr.texture
@@ -352,7 +353,6 @@ void main(){float z=texture(tV,vU).b;vec3 d=ray(vU);float M=z>0.?min(z,7000.):70
       for (const t of this.all || []) t.dispose()
       this.main = R(w, h, {depthBuffer:true});
       this.geo = R(w, h, {count:2});
-      this.main.depthTexture = new T.DepthTexture(w,h,T.FloatType);
       this.geo.textures[1].minFilter = this.geo.textures[1].magFilter = T.NearestFilter
       const am = (this.lite == 1 || this.mob) ? 3 : 2;
       this.rA = R(w/am, h/am);
@@ -477,6 +477,7 @@ void main(){float z=texture(tV,vU).b;vec3 d=ray(vU);float M=z>0.?min(z,7000.):70
     const M = this.seen || (this.seen = new Map), L = [];
     root.traverse(o => {
       if (!o.isMesh || !o.material?.isShaderMaterial) return;
+      if (o.material.userData?.core) o.onBeforeRender = hook;
       const k = o.material.uuid+(o.isInstancedMesh ? 'i' : '')+(o.isSkinnedMesh ? 's' : '');
       if (!M.has(k)) {
         M.set(k, o);
@@ -593,11 +594,9 @@ void main(){float z=texture(tV,vU).b;vec3 d=ray(vU);float M=z>0.?min(z,7000.):70
     c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
     this.D.uIV.value.multiplyMatrices(c.projectionMatrix, rot).invert();
     this.D.uPR.value.copy(vpr);
-    if (this.fresh || (this.frame & 63) == 1) {
-      this.s.traverseVisible(o => {
-        if (o.isMesh && o.onBeforeRender !== hook && o.material.userData?.core) o.onBeforeRender = hook
-      });
-    }
+    this.s.traverseVisible(o => {
+      if (o.isMesh && o.onBeforeRender !== hook && o.material?.userData?.core) o.onBeforeRender = hook
+    });
     this.sky.env(this);
     r.setRenderTarget(this.main);
     r.setClearColor(0, 0);
@@ -617,7 +616,7 @@ void main(){float z=texture(tV,vU).b;vec3 d=ray(vU);float M=z>0.?min(z,7000.):70
     this.pass(this.taa, this.h1, {tC:this.rC.texture,tH:this.h0.textures[0],tHV:this.h0.textures[1],tSD:this.sky.dist(),uB:this.fresh ? 1 : .1,uDC:dc,uPVr:this.pvr});
     [this.h0,this.h1] = [this.h1,this.h0]
     let s = this.h0;
-    const bLev = (this.lite > 1 || (this.mob && this.lite >= 1)) ? 0 : (this.lite == 1 || this.mob) ? 2 : 3;
+    const bLev = this.lite > 1 ? 0 : (this.lite == 1 || this.mob) ? 2 : 3;
     if (bLev > 0) {
       for (let i = 0; i < bLev; i++) {
         const d = this.B[i][0];

@@ -411,7 +411,8 @@ void main(){const float n=32.;vec2 p=vU*n,b=floor(p);float H=0.;vec4 I=vec4(.5,.
   const rW = RT(512, T.UnsignedByteType, T.RGBAFormat, REP)
   pass(fmat(`void main(){vec2 g=vec2(0.);float t=0.;for(int i=0;i<46;i++){vec2 r=h22(vec2(float(i),3.7)),q=h22(vec2(float(i)*1.7,9.1));float k=2.+floor(r.x*r.x*26.),a=(r.y-.5)*3.4+.4;vec2 f=round(vec2(cos(a),sin(a))*k);if(f==vec2(0.))f=vec2(1.,0.);float l=length(f),A=pow(l,-1.15);float p=dot(f,vU)*6.2831853+q.x*6.283;float c=cos(p),s=sin(p);g+=f*A*(c-.35*sin(2.*p));t+=l*l*A*A;}g/=sqrt(t)*1.0;o0=vec4(sat(g*.5*.6+.5),0.,1.);}`), rW)
   // ---- the two windows of small relief. A: metres to add, rock, height. B: slope, sun (the light is fixed, so its shadows are walked once), openness, worn edges
-  const rA = new T.WebGLRenderTarget(DN,DN,{type:T.FloatType,format:T.RGBAFormat,depthBuffer:false,minFilter:T.NearestFilter,magFilter:T.NearestFilter,generateMipmaps:false}),
+  const rATy = R.extensions.has('EXT_color_buffer_float') ? T.FloatType : T.HalfFloatType;
+  const rA = new T.WebGLRenderTarget(DN,DN,{type:rATy,format:T.RGBAFormat,depthBuffer:false,minFilter:T.NearestFilter,magFilter:T.NearestFilter,generateMipmaps:false}),
     rD0 = RA(DN, 2, T.HalfFloatType), uDc = val(new T.Vector4(1e6,1e6,1e6,1e6)), uW = val(new T.Vector4)
   const dA = fmat(HGL+BASE+reliefGLSL(LAKE, GP)+`uniform vec4 uW;void main(){vec2 w=uW.xy+(gl_FragCoord.xy-.5-512.)*uW.z;float h;vec2 g;base(w,h,g);vec3 r=edgeK(w)<1.?vec3(0.):relief(w,h,g,field(w).w,uW.z);o0=vec4(r.xy,h+r.x,r.z);}`, {...uH,uW})
   const dB = c => fmat(`uniform sampler2D tA;uniform vec4 uW;uniform int uN;vec4 A(ivec2 i){return texelFetch(tA,clamp(i,ivec2(0),ivec2(1023)),0);}void main(){ivec2 i=ivec2(gl_FragCoord.xy);vec4 c=A(i);float s=uW.z;

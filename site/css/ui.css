@@ -1057,7 +1057,8 @@ html.has-touch .sp{
   clip-path:polygon(7px 0,100% 0,calc(100% - 5px) 100%,0 100%);
 }
 html.has-touch .sp-scale,html.has-touch .sp-top,html.has-touch .sp-foot{display:none}
-html.has-touch .sp-bar{height:.82rem;gap:1.5px}
+html.has-touch .sp-bar{height:.9rem;gap:1.5px;margin-bottom:.1rem}
+html.has-touch .sp-seg{background:rgba(255,255,255,.18)}
 html.has-touch .sp-speed b{font-size:1.78rem;min-width:2.2rem}
 html.has-touch .sp-meta i{font-size:.46rem}
 html.has-touch .sp-gear{width:1.78rem;height:1.68rem;border-width:1.4px}
@@ -1619,3 +1620,169 @@ html.has-touch .tc-trick{
 }
 #pause h2{margin-bottom:.75rem;font-size:2.35rem}
 #pause .it{padding:.22rem 0}
+
+
+/* =====================================================================
+   DRAGON RIDGE v23 — MOBILE PRO CONSOLE EDITION (HUD, JOYSTICK, TILT, AUTO-GAS)
+   ===================================================================== */
+
+/* Horizontal Micro Course Progress Bar inside Top Timer Pill (Mobile Only) */
+.tm-prog{
+  display:none;
+  position:relative;
+  width:100%;
+  height:3px;
+  margin-top:.28rem;
+  border-radius:99px;
+  background:rgba(255,255,255,.16);
+}
+html.has-touch .tm-prog{display:block}
+.tm-pf{
+  display:block;
+  width:100%;
+  height:100%;
+  border-radius:99px;
+  transform-origin:left center;
+  transform:scaleX(0);
+  background:linear-gradient(90deg,#48f5ff,#ffd88a,#ff6b35);
+}
+.tm-prog s{
+  position:absolute;
+  top:-2px;
+  width:5px;
+  height:7px;
+  margin-left:-2.5px;
+  border-radius:2px;
+  background:rgba(255,255,255,.55);
+  text-decoration:none;
+}
+.tm-prog s.by{background:#ffbe6b}
+.tm-prog s.gate{background:#ff3556;width:6px}
+
+/* Show compact FPS + Tier pill in Mobile Landscape & Style Score under TFT Speedo! */
+html.has-touch:not(.portrait) .fps-q{display:inline-flex;font-size:.5rem;padding:.05rem .32rem}
+html.has-touch .sc-hud{
+  display:inline-flex;
+  top:max(72px,calc(env(safe-area-inset-top) + 64px));
+  right:max(8px,env(safe-area-inset-right));
+  padding:.18rem .52rem;
+  gap:.3rem;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .22s ease;
+}
+html.has-touch .sc-hud.has{opacity:1}
+html.has-touch .sc-lbl{font-size:.46rem}
+html.has-touch .sc-hud b{font-size:.86rem}
+html.has-touch .sc-add{font-size:.62rem}
+
+/* Mobile Top-Left Quick Fullscreen Button */
+.tc-fs{font-size:15px;color:rgba(232,242,255,.92)}
+
+/* Steering Mode Visibility: Buttons vs Virtual Joystick vs Tilt Gyro */
+#tc-stick,#tc-tilt-hud{display:none}
+html.has-touch[data-msteer="stick"] #tc-left{display:none}
+html.has-touch[data-msteer="stick"] #tc-stick{display:flex}
+html.has-touch[data-msteer="tilt"] #tc-left{display:none}
+html.has-touch[data-msteer="tilt"] #tc-tilt-hud{display:flex}
+
+/* Virtual Analog Motorsport Thumb Joystick */
+#tc-stick{
+  position:absolute;
+  left:max(22px,env(safe-area-inset-left));
+  bottom:max(20px,env(safe-area-inset-bottom));
+  width:118px;
+  height:118px;
+  border-radius:50%;
+  align-items:center;
+  justify-content:center;
+  background:radial-gradient(circle,rgba(14,20,34,.45) 0%,rgba(8,12,22,.72) 100%);
+  border:1.5px solid rgba(255,255,255,.24);
+  box-shadow:0 10px 28px rgba(0,0,0,.46),inset 0 0 18px rgba(255,190,107,.10);
+  pointer-events:auto;
+  touch-action:none;
+}
+#tc-stick.dn{border-color:var(--sun);box-shadow:0 10px 30px rgba(0,0,0,.5),0 0 18px rgba(255,190,107,.32)}
+.tc-st-ring{
+  position:absolute;
+  inset:16px;
+  border-radius:50%;
+  border:1px dashed rgba(255,255,255,.22);
+  pointer-events:none;
+}
+.tc-st-knob{
+  width:48px;
+  height:48px;
+  border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#ffe4ad 0%,#ff8c38 65%,#c74a1c 100%);
+  border:2px solid rgba(255,255,255,.85);
+  box-shadow:0 6px 18px rgba(0,0,0,.55),0 0 14px rgba(255,172,72,.55);
+  pointer-events:none;
+  will-change:transform;
+}
+
+/* Tilt / Gyroscope Live Balance Bar (bottom-left) */
+#tc-tilt-hud{
+  position:absolute;
+  left:max(18px,env(safe-area-inset-left));
+  bottom:max(24px,env(safe-area-inset-bottom));
+  padding:.42rem .75rem;
+  border-radius:12px;
+  background:rgba(10,15,24,.74);
+  border:1px solid rgba(255,190,107,.42);
+  flex-direction:column;
+  align-items:center;
+  gap:.32rem;
+  pointer-events:none;
+}
+#tc-tilt-hud span{font-size:9px;font-weight:700;letter-spacing:.16em;color:var(--sun)}
+#tc-tilt-hud u{
+  position:relative;
+  width:86px;
+  height:6px;
+  border-radius:99px;
+  background:rgba(255,255,255,.16);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+#tc-tilt-hud s{width:2px;height:12px;background:rgba(255,255,255,.45);text-decoration:none}
+.tc-td{
+  position:absolute;
+  width:12px;
+  height:12px;
+  border-radius:50%;
+  background:var(--sun);
+  border:1.5px solid #fff;
+  box-shadow:0 0 10px rgba(255,190,107,.9);
+  will-change:transform;
+}
+
+/* Auto-Gas Active Visual Style on Right Pedal Button */
+html.mob-autogas .tc-pedal{
+  background:linear-gradient(135deg,rgba(29,216,124,.32),rgba(10,18,28,.72));
+  border-color:rgba(78,245,160,.78);
+  color:#86ffc0;
+}
+html.mob-autogas .tc-pedal span{font-size:9.5px;letter-spacing:.08em}
+
+/* Console-Grade Tactile Touch Polish */
+html.has-touch .tc-pad{
+  background:linear-gradient(155deg,rgba(14,20,34,.72),rgba(8,12,20,.64));
+  border-color:rgba(255,255,255,.30);
+}
+html.has-touch .tc-btn{
+  background:linear-gradient(155deg,rgba(14,20,34,.78),rgba(8,12,20,.72));
+}
+html.has-touch .tc-jump{
+  background:linear-gradient(135deg,rgba(255,176,84,.78),rgba(255,78,86,.72));
+  border-color:rgba(255,224,170,.88);
+  box-shadow:0 8px 24px rgba(255,112,68,.38);
+}
+html.has-touch #tc-air{gap:6px}
+html.has-touch .tc-trick{padding:0 10px;font-size:10px;height:38px}
+@media (max-width:400px){
+  html.has-touch.portrait #tc-stick{width:102px;height:102px;left:14px}
+  html.has-touch.portrait .tc-st-knob{width:42px;height:42px}
+  html.has-touch.portrait .tc-trick{padding:0 8px;font-size:9px;height:34px}
+}

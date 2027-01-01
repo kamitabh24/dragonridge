@@ -6,8 +6,8 @@ import * as K from './track.js'
 import {Ride,drawPose} from './ride.js'
 import {pilot} from './pilot.js'
 import {sharpen} from './tex.js'
-import {makeGhost} from './ghost.js?v=22'
-import {makeOverlay,exportRunCard} from './fx_overlay.js?v=22'
+import {makeGhost} from './ghost.js?v=25'
+import {makeOverlay,exportRunCard} from './fx_overlay.js?v=25'
 const Q = new URLSearchParams(location.search), cl = (x,a,b) => Math.min(b, Math.max(a, x)), mix = (a,b,k) => a+(b-a)*k,
   ez = (r,dt) => 1-Math.exp(-r*dt), sm = (a,b,x) => {
     x = cl((x-a)/(b-a), 0, 1);
@@ -46,7 +46,7 @@ if (!Q.has('noui') && document.querySelector('#ui'))
     const mapPts = [], mapTw = [];
     for (let s = 0; s <= K.LEN; s += 16) { const o = K.at(Math.min(s, K.LEN - .1), 0); mapPts.push([o.x, o.z]) }
     for (const w of K.TOWERS) { const o = K.at(w.sm, 0); mapTw.push({id:w.id, x:o.x, z:o.z, p:cl((w.sm - K.START) / span, 0, 1)}) }
-    ui = (await import('./ui.js?v=22')).makeUI({towers:twFracs, totalKm:+(span / 1000).toFixed(2), map:{pts:mapPts, towers:mapTw, bounds:K.BOUNDS}})
+    ui = (await import('./ui.js?v=25')).makeUI({towers:twFracs, totalKm:+(span / 1000).toFixed(2), map:{pts:mapPts, towers:mapTw, bounds:K.BOUNDS}})
   }catch(e){console.warn('ui', e.message)}
 const REAL = !ui.stub;
 if (TEST) ui.autoPause = false
@@ -97,13 +97,14 @@ function applyGrade() {
   const mode = opt('grade', 'hyperreal'), md = MOODS[opt('mood', 'sunrise')] || MOODS.sunrise;
   const p = GRADES[mode] || GRADES.hyperreal;
   const u = P.fin.uniforms;
-  const blAmt = (P.lite > 1 || (P.mob && P.lite >= 1)) ? 0 : Math.max(.02, p.g[0] + md.bl);
-  u.uG.value.set(blAmt, p.g[1], p.g[2] * md.sat, p.g[3]);
+  const blAmt = P.lite > 1 ? 0 : Math.max(.02, p.g[0] + md.bl);
+  const mobPop = P.mob ? 1.05 : 1;
+  u.uG.value.set(blAmt, p.g[1], p.g[2] * md.sat * mobPop, p.g[3]);
   u.uSh.value.set(p.sh[0] * md.sh[0], p.sh[1] * md.sh[1], p.sh[2] * md.sh[2], 1);
   u.uHi.value.set(p.hi[0] * md.hi[0], p.hi[1] * md.hi[1], p.hi[2] * md.hi[2], 1);
   u.uClarity.value = P.lite > 1 ? 0 : p.clarity;
-  u.uVib.value = p.vib;
-  u.uShp.value = p.shp;
+  u.uVib.value = p.vib + (P.mob ? .06 : 0);
+  u.uShp.value = p.shp + (P.mob ? .08 : 0);
   U.uE.value = md.e;
   U.uFog.value.set(md.fog[0], md.fog[1], md.fog[2], md.fog[3]);
   const wx = opt('weather', 'clear');
@@ -135,10 +136,10 @@ const LEVEL = {
   low:    { s:.68, v:6,  c:16, osc:.94,  maxP:1600*900,  dpr:1.00, sh:[768,512,512],    pn:2, ao:0  },
   tiny:   { s:.58, v:5,  c:12, osc:.82,  maxP:1280*720,  dpr:1.00, sh:[512,512,512],    pn:1, ao:0  }
 }, LEVEL_MOB = {
-  high:   { s:.80, v:10, c:24, osc:.96,  maxP:1280*720,  dpr:1.15, sh:[1024,512,512],   pn:3, ao:5  },
-  medium: { s:.72, v:6,  c:16, osc:.92,  maxP:1152*648,  dpr:1.00, sh:[512,512,512],    pn:2, ao:0  },
-  low:    { s:.64, v:5,  c:12, osc:.86,  maxP:960*540,   dpr:1.00, sh:[512,512,512],    pn:1, ao:0  },
-  tiny:   { s:.54, v:4,  c:10, osc:.76,  maxP:854*480,   dpr:1.00, sh:[512,512,512],    pn:1, ao:0  }
+  high:   { s:.84, v:10, c:26, osc:1.00, maxP:1440*810,  dpr:1.25, sh:[1024,512,512],   pn:3, ao:5  },
+  medium: { s:.76, v:7,  c:18, osc:.96,  maxP:1280*720,  dpr:1.15, sh:[768,512,512],    pn:2, ao:0  },
+  low:    { s:.66, v:5,  c:12, osc:.88,  maxP:960*540,   dpr:1.00, sh:[512,512,512],    pn:1, ao:0  },
+  tiny:   { s:.56, v:4,  c:10, osc:.78,  maxP:854*480,   dpr:1.00, sh:[512,512,512],    pn:1, ao:0  }
 }, getCfg = q => ((IS_MOB || ui.touchMode) ? LEVEL_MOB : LEVEL)[q] || LEVEL.high, QI = ['high','medium','low','tiny']   // v: steps through the mist, c: through the clouds
 // steps of the automatic quality: [share of the full sharpness that is drawn, amount of detail, size of the finished picture, cost for the graphics card]. The picture is always rebuilt to its finished size
 // det: least index in QI, raised when the processor is the slow part
@@ -201,7 +202,7 @@ function quality() {
 }
 function size(only) {
   const lvCfg = getCfg(st.q);
-  const maxDpr = ui.touchMode ? Math.min(lvCfg.dpr, 1.1) : lvCfg.dpr;
+  const maxDpr = lvCfg.dpr;
   const px = Math.min(devicePixelRatio || 1, maxDpr)*osc, w = innerWidth*px, h = innerHeight*px;
   const k = Math.min(1, Math.sqrt(lvCfg.maxP/(w*h)));
   W = Math.max(320, Math.round(w*k/2)*2);
@@ -396,14 +397,16 @@ function input(dt) {
   }
   const tc = ui.touch || {};
   i.steer = cl(A('KeyD', 'ArrowRight')-A('KeyA', 'ArrowLeft')+gx+(tc.steer || 0), -1, 1);
-  const up = A('KeyW', 'ArrowUp') || gp || tc.pedal, dn = A('KeyS', 'ArrowDown') || gb || tc.brake;
+  const dn = A('KeyS', 'ArrowDown') || gb || tc.brake;
+  const autoGas = ui.touchMode && opt('autogas', true) && st.mode == 'play' && !r.crash && !ride.done;
+  const up = A('KeyW', 'ArrowUp') || gp || tc.pedal || (autoGas && !dn);
   i.pedal = up ? 1 : 0;
   i.brake = dn ? 1 : 0;
   i.jump = A('Space') || gj || tc.jump ? 1 : 0;
   i.nose = r.air ? cl((A('KeyS', 'ArrowDown')-A('KeyW', 'ArrowUp'))+(tc.brake ? 1 : 0)-(tc.pedal ? 1 : 0)+(-gn), -1, 1) : 0;
   i.nohand = A('ShiftLeft', 'ShiftRight') || gh || tc.nohand ? 1 : 0;
   i.superman = A('KeyE') || gs || tc.superman ? 1 : 0;
-  i.whip = A('KeyQ') || gw ? 1 : 0
+  i.whip = A('KeyQ') || gw || tc.whip ? 1 : 0
 }
 // ------------------------------------------------------------------ events of the ride
 let snap = 1
@@ -772,8 +775,8 @@ function camera(dt) {
   const isClose = camMode == 'close';
   const dTarget = isClose ? (2.65+.78*sp+(r.air ? .35 : 0)) : (4.15+1.15*sp+(r.air ? .5 : 0));
   cam.d += (dTarget-cam.d)*ez(2.6, dt);
-  const fv = (+opt('fov', 72) || 72);
-  const fTarget = isFpv ? Math.min(106, fv+6+12*sp) : isClose ? (fv-2+14*sp) : (fv-6+13*sp);
+  const fv = (+opt('fov', 72) || 72) + (C.aspect < 1 ? Math.min(14, (1 - C.aspect) * 26) : 0);
+  const fTarget = Math.min(106, isFpv ? (fv+6+12*sp) : isClose ? (fv-2+14*sp) : (fv-6+13*sp));
   cam.f += (fTarget-cam.f)*ez(3.0, dt);
   if (isFpv && mods.rider?.headWorld) {
     kv += (-210*cam.sh-21*kv)*dt;
@@ -988,7 +991,7 @@ function hints() {
   if (Q.has('bot') && !Q.has('hints')) return;
   const n = x => K.zone(x);
   let h = null
-  if (r.s < K.START+16 && r.v < 5) h = 'pedal';
+  if (r.s < K.START+16 && r.v < 5 && !(ui.touchMode && opt('autogas', true))) h = 'pedal';
   else {
     if (r.v > 6) ui.did('pedal');
     if (Math.abs(r.lean) > .12) {
@@ -1005,7 +1008,7 @@ function hints() {
   if (h != hintId) {
     hintId = h;
     if (h == 'leap')
-      ui.hint('leap', 'Straight on for the great leap. Hold [Space]');
+      ui.hint('leap', ui.touchMode ? 'Straight on for the great leap. Hold JUMP' : 'Straight on for the great leap. Hold [Space]');
     else ui.hint(h)
   }
 }
@@ -1244,7 +1247,7 @@ let SH = null, shm = -1
 function sharp() {
   if (!window.READY || SH || Q.get('sharp') === '0') return;
   if (IS_MOB && P.lite > 1 && !Q.has('tmax')) return;
-  const m = +Q.get('tmax') || (IS_MOB ? (P.lite == 1 ? 512 : 1024) : (P.lite > 1 ? 1024 : 0));
+  const m = +Q.get('tmax') || (IS_MOB ? 1024 : (P.lite > 1 ? 1024 : 0));
   if (shm == 0 || shm > 0 && m && m <= shm) return;
   shm = m;
   SH = sharpen({R,max:m});

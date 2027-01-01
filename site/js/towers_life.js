@@ -307,7 +307,7 @@ export async function life({T:_t,P,K,root,TW,J,X,tick}) {
       uniforms:{...uv,uL:val(new T.Matrix4),uBa:val(V3()),uBb:val(V3()),uK:val(0),uSt:val(18)},
       vertexShader:FXV+`uniform vec3 uCamW;void main(){vec3 c=(modelMatrix*vec4(position,1.)).xyz-uCamW;vP=c;vQ=uv;vA=vec4(0.);gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*c,1.);}`,
       fragmentShader:COMMON+`in vec2 vQ;in vec3 vP;in vec4 vA;out vec4 oC;uniform sampler2D tV;uniform vec2 uR;uniform mat4 uL;uniform vec3 uBa,uBb;uniform float uK,uSt;
- float sh0(vec3 p){vec3 q=(uSM[0]*vec4(p,1.)).xyz;if(all(lessThan(abs(q-.5),vec3(.49))))return textureLod(uS0,q-vec3(0,0,uSB.x),0.);return shad1(p);}
+ float sh0(vec3 p){vec3 q=(uSM[0]*vec4(p,1.)).xyz;if(all(lessThan(abs(q-.5),vec3(.49))))return texture(uS0,q-vec3(0,0,uSB.x));return shad1(p);}
  void main(){vec3 d=normalize(vP),lo=(uL*vec4(uCamW,1.)).xyz,ld=mat3(uL)*d,sl=mat3(uL)*uSunD;vec3 a=(uBa-lo)/ld,b=(uBb-lo)/ld,mn=min(a,b),mx=max(a,b);float t0=max(max(mn.x,mn.y),max(mn.z,.25)),t1=min(mx.x,min(mx.y,mx.z)),z=texture(tV,gl_FragCoord.xy/uR).b;if(z>0.)t1=min(t1,z);if(t1<=t0+.02)discard;
   int N=int(uSt);float j=ign(gl_FragCoord.xy),j2=fract(j*7.31+.37),dt=(t1-t0)/uSt,o=0.,tr=1.;vec3 sx=normalize(cross(uSunD,vec3(0.,1.,0.))),sy=cross(uSunD,sx);
   for(int i=0;i<N;i++){float t=t0+(float(i)+j)*dt;vec3 p=d*t,l=lo+ld*t,q=mix((uBa-l)/sl,(uBb-l)/sl,step(0.,sl));float in_=min(q.x,min(q.y,q.z));float an=6.283*fract(j2+float(i)*.618),rr=(.008+.018*in_)*sqrt(fract(j+float(i)*.755));float s=sh0(p+(sx*cos(an)+sy*sin(an))*rr);

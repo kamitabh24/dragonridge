@@ -20,12 +20,13 @@
 // If the game flies its camera over instead of cutting, set ui.dip=false: only the words fade and the handler is called at once, inside the key press. resume is always called at once.
 // In 'play' the interface listens only for pause: Esc, P, Start on the gamepad, lost pointer lock, hidden or blurred window (ui.autoPause=false switches the last three off).
 // Browser facts: Esc takes the pointer lock away without telling the page (handled: it pauses); after that Chrome refuses a new lock for about 1.3 s, so when requestPointerLock() fails on resume, ask again on the next click.
-export const HINTS = {                              // [X] is drawn as a key; the second text is for a gamepad
-  pedal:['Hold [W] to pedal','Hold [RT] to pedal'],lean:['Steer with [A] [D]','Steer with the left stick'],
-  brake:['Hold [S] to brake','Hold [LT] to brake'],
-  jump:['Hold [Space] and let go at the edge','Hold [A] and let go at the edge'],
-  whip:['[A] [D] in the air to whip','Left stick in the air to whip'],
-  back:['[R] takes you back to the last tower','[Y] takes you back to the last tower']
+export const HINTS = {                              // [X] is drawn as a key; [1] gamepad, [2] mobile touch
+  pedal:['Hold [W] to pedal','Hold [RT] to pedal','Hold PEDAL to ride'],
+  lean:['Steer with [A] [D]','Steer with the left stick','Tap ◀ ▶ or swipe left to steer'],
+  brake:['Hold [S] to brake','Hold [LT] to brake','Hold BRAKE to slow down'],
+  jump:['Hold [Space] and let go at the edge','Hold [A] and let go at the edge','Hold JUMP and release at the edge'],
+  whip:['[A] [D] in the air to whip','Left stick in the air to whip','Tap NO HANDS or SUPERMAN in air'],
+  back:['[R] takes you back to the last tower','[Y] takes you back to the last tower','Tap ↺ to retry from last tower']
 }
 export const CONTROLS = [                           // keys by their code, so other keyboard layouts show their own letters
   [
@@ -43,7 +44,7 @@ export const PAD = [
   ['RT','Pedal'],['LT','Brake'],['Left stick','Lean'],['A','Jump'],['X','No hands'],['B','Superman'],
   ['LB','Camera view'],['Right stick','Look'],['Y','Last tower'],['Start','Pause']
 ]
-export const DEFAULTS = {graphics:'auto',mood:'sunrise',weather:'clear',livery:'red',grade:'hyperreal',cam:'chase',controls:'auto',scale:1,volume:.8,sens:1,invertY:false,fov:72,shake:true,slowmo:true,speedfx:true,ghost:true,speed:true,fps:true}
+export const DEFAULTS = {graphics:'auto',mood:'sunrise',weather:'clear',livery:'red',grade:'hyperreal',cam:'chase',controls:'auto',mobSteer:'buttons',autogas:true,scale:1,volume:.8,sens:1,invertY:false,fov:72,shake:true,slowmo:true,speedfx:true,ghost:true,speed:true,fps:true}
 const pct = v => Math.round(v*100)+'%'
 export const SETTINGS = [                           // o = choice, r = [min,max,step], nothing = on/off
   {k:'graphics',t:'Graphics quality',cat:'graphics',o:[['low','Low'],['medium','Med'],['high','High'],['auto','Auto']]},
@@ -55,6 +56,8 @@ export const SETTINGS = [                           // o = choice, r = [min,max,
   {k:'full',t:'Full screen',cat:'graphics'},
   {k:'cam',t:'Camera view (C)',cat:'controls',o:[['chase','Chase'],['close','Action'],['fpv','Helmet']]},
   {k:'controls',t:'Control mode',cat:'controls',o:[['auto','Auto'],['keyboard','Keyboard'],['touch','Touch']]},
+  {k:'mobSteer',t:'Mobile steering',cat:'controls',o:[['buttons','Buttons'],['stick','Joystick'],['tilt','Tilt Gyro']]},
+  {k:'autogas',t:'Mobile auto-gas',cat:'controls'},
   {k:'sens',t:'Mouse sensitivity',cat:'controls',r:[.2,3,.1],f:v => v.toFixed(1)},
   {k:'invertY',t:'Invert Y axis',cat:'controls'},
   {k:'fov',t:'Field of view',cat:'controls',r:[60,95,1],f:v => v+'°'},
@@ -166,7 +169,7 @@ export function makeUI({towers=TOWERS,totalKm=3.4,map=null}={}) {
     paint(k)
     if (k == 'speed') H.classList.toggle('nospeed', !v)
     if (k == 'fps') H.classList.toggle('nofps', !v)
-    if (k == 'controls') syncTouchMode()
+    if (k == 'controls' || k == 'mobSteer' || k == 'autogas') syncTouchMode()
     if (q?.late) {
       clearTimeout(lateT[k]);
       lateT[k] = setTimeout(() => on.setting?.(k, settings[k]), 180)
@@ -195,8 +198,23 @@ export function makeUI({towers=TOWERS,totalKm=3.4,map=null}={}) {
     if (on[name]?.() !== false) show(to)
   }
   // to another place of the game: words out, dark, change, two drawn frames, picture back
+  const enterMobFull = () => {
+    if (!touchMode) return;
+    try {
+      const elR = D.documentElement;
+      if (!D.fullscreenElement && !D.webkitFullscreenElement) {
+        const req = elR.requestFullscreen || elR.webkitRequestFullscreen;
+        if (req) Promise.resolve(req.call(elR, { navigationUI: 'hide' })).then(() => {
+          try { screen.orientation?.lock?.('landscape')?.catch?.(() => {}); } catch (_) {}
+        }).catch(() => {});
+      } else {
+        try { screen.orientation?.lock?.('landscape')?.catch?.(() => {}); } catch (_) {}
+      }
+    } catch (_) {}
+  };
   const go = (name,to) => () => {
     if (going) return;
+    if (to == 'play') enterMobFull();
     const f = act(name, to);
     if (to == 'play') {
       far0 = records.jump;
@@ -497,7 +515,13 @@ export function makeUI({towers=TOWERS,totalKm=3.4,map=null}={}) {
   }
   const tb = el('b'), ti = el('i'), tN = tx(tb, '0:00'), tF = tx(ti, '.0');
   const distSpan = el('span', 'tm-dist'), distN = tx(distSpan, totalKm.toFixed(1) + ' KM');
-  const tmBox = el('div', 'tm', el('div', 'tm-row', tb, ti), distSpan);
+  const tmFill = el('i', 'tm-pf'), tmProg = el('div', 'tm-prog', tmFill, ...towers.map((p, i) => {
+    const d = el('s', i == towers.length - 1 ? 'gate' : '');
+    d.style.left = (p * 100).toFixed(2) + '%';
+    return d;
+  }));
+  const tmBox = el('div', 'tm', el('div', 'tm-row', tb, ti), distSpan, tmProg);
+  const tmTicks = [...tmProg.querySelectorAll('s')];
 
   // Superbike TFT / MotoGP Skewed Linear Speedometer (NO circle — pure motorsport digital dash!)
   const spBox = el('div', 'sp');
@@ -690,12 +714,14 @@ export function makeUI({towers=TOWERS,totalKm=3.4,map=null}={}) {
         hP = p;
         rd.style.transform = `translateY(${p*100}%)`;
         rf.style.transform = `scaleY(${p})`;
+        tmFill.style.transform = `scaleX(${p})`;
         distN.nodeValue = Math.max(0, (1 - p) * totalKm).toFixed(1) + ' KM';
         let k = 0;
         while (k < towers.length && towers[k] <= p+.001) k++;
         if (k !== hK) {
           hK = k;
-          ticks.forEach((e,i) => e.classList.toggle('by', i < k))
+          ticks.forEach((e,i) => e.classList.toggle('by', i < k));
+          tmTicks.forEach((e,i) => e.classList.toggle('by', i < k));
           if (mmTws.length) mmTws.forEach((e,i) => e.classList.toggle('by', i < k))
         }
         if (mmTrail) {
@@ -768,7 +794,7 @@ export function makeUI({towers=TOWERS,totalKm=3.4,map=null}={}) {
   const seen = new Set(store.get('hints') || []);
   let hc = null, hx = '', hw = 0
   const putHint = () => {
-    const t = hx || HINTS[hc]?.[pad ? 1 : 0] || '';
+    const t = hx || HINTS[hc]?.[touchMode ? 2 : pad ? 1 : 0] || '';
     ht.replaceChildren(...rich(t, pad))
   }
   function hint(id,text='') {
@@ -810,7 +836,7 @@ export function makeUI({towers=TOWERS,totalKm=3.4,map=null}={}) {
   const detectTouch = () => matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
   let touchDevice = detectTouch();
   let touchMode = false;
-  const touch = { steer: 0, pedal: 0, brake: 0, jump: 0, nohand: 0, superman: 0, swipeSteer: 0 };
+  const touch = { steer: 0, pedal: 0, brake: 0, jump: 0, whip: 0, nohand: 0, superman: 0, swipeSteer: 0, stickSteer: 0, tiltSteer: 0 };
   const heldTouch = new Map(); // pointerId -> action
   const tLayer = el('div');
   tLayer.id = 'touch-ctl';
@@ -819,52 +845,152 @@ export function makeUI({towers=TOWERS,totalKm=3.4,map=null}={}) {
       '<button type="button" class="tc-mini" data-act="pause" aria-label="Pause">&#10074;&#10074;</button>' +
       '<button type="button" class="tc-mini" data-act="respawn" aria-label="Respawn at tower">&#8634;</button>' +
       '<button type="button" class="tc-mini tc-cam" data-act="cam" aria-label="Switch camera">CAM</button>' +
+      '<button type="button" class="tc-mini tc-fs" data-act="full" aria-label="Full screen">&#x26F6;</button>' +
     '</div>' +
     '<div id="tc-left">' +
       '<button type="button" class="tc-pad" data-t="left" aria-label="Steer left"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>' +
       '<button type="button" class="tc-pad" data-t="right" aria-label="Steer right"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>' +
     '</div>' +
+    '<div id="tc-stick" aria-label="Analog steering joystick"><div class="tc-st-ring"></div><div class="tc-st-knob"></div></div>' +
+    '<div id="tc-tilt-hud" aria-hidden="true"><span>TILT STEER</span><u><s></s><i class="tc-td"></i></u></div>' +
     '<div id="tc-air">' +
+      '<button type="button" class="tc-trick" data-t="whip">WHIP</button>' +
       '<button type="button" class="tc-trick" data-t="nohand">NO HANDS</button>' +
       '<button type="button" class="tc-trick" data-t="superman">SUPERMAN</button>' +
     '</div>' +
     '<div id="tc-right">' +
       '<button type="button" class="tc-btn tc-brake" data-t="brake">BRAKE</button>' +
-      '<button type="button" class="tc-btn tc-pedal" data-t="pedal">PEDAL</button>' +
+      '<button type="button" class="tc-btn tc-pedal" data-t="pedal"><span>PEDAL</span></button>' +
       '<button type="button" class="tc-btn tc-jump" data-t="jump">HOLD JUMP</button>' +
     '</div>' +
-    '<div id="tc-rot">&#8635; Rotate sideways for the full sunrise view</div>';
+    '<div id="tc-rot">&#8635; Rotate sideways for console widescreen</div>';
   hud.append(tLayer);
 
+  const stickBox = tLayer.querySelector('#tc-stick'), stickKnob = tLayer.querySelector('.tc-st-knob');
+  const tiltDot = tLayer.querySelector('.tc-td'), pedalBtnSpan = tLayer.querySelector('.tc-pedal span');
   const haptic = ms => { try { navigator.vibrate?.(ms); } catch (_) {} };
   const recomputeTouch = () => {
-    let l = 0, r = 0, ped = 0, brk = 0, jmp = 0, nh = 0, sup = 0;
+    let l = 0, r = 0, ped = 0, brk = 0, jmp = 0, wh = 0, nh = 0, sup = 0;
     for (const a of heldTouch.values()) {
       if (a === 'left') l = 1;
       else if (a === 'right') r = 1;
       else if (a === 'pedal') ped = 1;
       else if (a === 'brake') brk = 1;
       else if (a === 'jump') jmp = 1;
+      else if (a === 'whip') wh = 1;
       else if (a === 'nohand') nh = 1;
       else if (a === 'superman') sup = 1;
     }
-    touch.steer = Math.max(-1, Math.min(1, r - l + touch.swipeSteer));
+    const smode = settings.mobSteer || 'buttons';
+    const rawSteer = smode === 'stick'
+      ? touch.stickSteer
+      : smode === 'tilt'
+        ? (touch.tiltSteer + touch.swipeSteer)
+        : (r - l + touch.swipeSteer);
+    touch.steer = Math.max(-1, Math.min(1, rawSteer));
     touch.pedal = ped;
     touch.brake = brk;
     touch.jump = jmp;
+    touch.whip = wh;
     touch.nohand = nh;
     touch.superman = sup;
   };
   const resetTouch = () => {
     heldTouch.clear();
     touch.swipeSteer = 0;
+    touch.stickSteer = 0;
+    touch.tiltSteer = 0;
+    if (stickKnob) stickKnob.style.transform = 'translate(0px,0px)';
+    if (stickBox) stickBox.classList.remove('dn');
     tLayer.querySelectorAll('.dn').forEach(b => b.classList.remove('dn'));
     recomputeTouch();
   };
+
+  // Gyroscope / Tilt Steering listener (Real Racing 3 style!)
+  let tiltOn = false, tiltSmooth = 0;
+  const onTilt = e => {
+    if (!touchMode || (settings.mobSteer || 'buttons') !== 'tilt' || S !== 'play') return;
+    let deg = 0;
+    const ang = screen.orientation?.angle ?? window.orientation ?? 0;
+    if (ang === 90) deg = (e.beta || 0);
+    else if (ang === -90 || ang === 270) deg = -(e.beta || 0);
+    else deg = (e.gamma || 0);
+    const dz = 4.5, maxDeg = 27;
+    const mag = Math.max(0, (Math.abs(deg) - dz) / (maxDeg - dz));
+    const target = Math.sign(deg) * Math.min(1, mag);
+    tiltSmooth += (target - tiltSmooth) * 0.28;
+    touch.tiltSteer = tiltSmooth;
+    if (tiltDot) tiltDot.style.transform = `translateX(${(tiltSmooth * 34).toFixed(1)}px)`;
+    recomputeTouch();
+  };
+  const enableTilt = () => {
+    if (tiltOn) return;
+    const start = () => { addEventListener('deviceorientation', onTilt, { passive: true }); tiltOn = true; };
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      DeviceOrientationEvent.requestPermission().then(res => { if (res === 'granted') start(); }).catch(() => {});
+    } else if ('DeviceOrientationEvent' in window) {
+      start();
+    }
+  };
+  const disableTilt = () => {
+    if (!tiltOn) return;
+    removeEventListener('deviceorientation', onTilt);
+    tiltOn = false;
+    tiltSmooth = 0;
+    touch.tiltSteer = 0;
+    recomputeTouch();
+  };
+
+  // Virtual Analog Thumb Joystick (bottom-left when mobSteer === 'stick')
+  let stId = -1, stCx = 0, stCy = 0;
+  if (stickBox) {
+    stickBox.addEventListener('pointerdown', e => {
+      e.preventDefault(); e.stopPropagation();
+      if (S !== 'play') return;
+      stId = e.pointerId;
+      const rc = stickBox.getBoundingClientRect();
+      stCx = rc.left + rc.width / 2; stCy = rc.top + rc.height / 2;
+      stickBox.classList.add('dn');
+      try { stickBox.setPointerCapture(e.pointerId); } catch (_) {}
+      const dx = Math.max(-42, Math.min(42, e.clientX - stCx));
+      const dy = Math.max(-22, Math.min(22, e.clientY - stCy));
+      stickKnob.style.transform = `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px)`;
+      touch.stickSteer = Math.abs(dx) < 5 ? 0 : Math.sign(dx) * Math.min(1, (Math.abs(dx) - 5) / 37);
+      recomputeTouch();
+      haptic(8);
+    }, { passive: false });
+    stickBox.addEventListener('pointermove', e => {
+      if (e.pointerId !== stId) return;
+      const dx = Math.max(-42, Math.min(42, e.clientX - stCx));
+      const dy = Math.max(-22, Math.min(22, e.clientY - stCy));
+      stickKnob.style.transform = `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px)`;
+      touch.stickSteer = Math.abs(dx) < 5 ? 0 : Math.sign(dx) * Math.min(1, (Math.abs(dx) - 5) / 37);
+      recomputeTouch();
+    }, { passive: true });
+    const endSt = e => {
+      if (e.pointerId !== stId) return;
+      stId = -1;
+      stickBox.classList.remove('dn');
+      stickKnob.style.transform = 'translate(0px,0px)';
+      touch.stickSteer = 0;
+      recomputeTouch();
+    };
+    stickBox.addEventListener('pointerup', endSt);
+    stickBox.addEventListener('pointercancel', endSt);
+    stickBox.addEventListener('lostpointercapture', endSt);
+  }
+
   const syncTouchMode = () => {
     const m = settings.controls || 'auto';
     touchMode = m === 'touch' ? true : m === 'keyboard' ? false : touchDevice;
     H.classList.toggle('has-touch', touchMode);
+    const smode = settings.mobSteer || 'buttons';
+    H.dataset.msteer = smode;
+    const ag = !!settings.autogas;
+    H.classList.toggle('mob-autogas', touchMode && ag);
+    if (pedalBtnSpan) pedalBtnSpan.textContent = (touchMode && ag) ? 'AUTO · GAS' : 'PEDAL';
+    if (touchMode && smode === 'tilt') enableTilt();
+    else disableTilt();
     if (!touchMode) resetTouch();
     checkRot();
   };
@@ -923,6 +1049,13 @@ export function makeUI({towers=TOWERS,totalKm=3.4,map=null}={}) {
     e.stopPropagation();
     haptic(10);
     on.camCycle?.();
+  });
+  tLayer.querySelector('[data-act="full"]').addEventListener('click', e => {
+    e.stopPropagation();
+    haptic(10);
+    const isFs = !!(D.fullscreenElement || D.webkitFullscreenElement);
+    set('full', !isFs);
+    if (!isFs) { try { screen.orientation?.lock?.('landscape')?.catch?.(() => {}); } catch (_) {} }
   });
 
   // Canvas swipe: left half = analog steer, right half = smooth camera look!
@@ -1348,6 +1481,7 @@ export function makeUI({towers=TOWERS,totalKm=3.4,map=null}={}) {
       b.onclick = () => {
         if (performance.now() <= busy) return;
         P = '';
+        enterMobFull();
         if (on.sector?.(s.id) !== false) show('play');
       };
       return b;
