@@ -177,7 +177,7 @@ export async function exportRunCard({ timeStr, medal, score = 0, topSpeed = 0, j
       im.crossOrigin = 'anonymous'
       im.onload = () => res(im)
       im.onerror = rej
-      im.src = 'assets/ui/rr3_01.webp?v=25'
+      im.src = 'assets/ui/rr3_01.webp?v=26'
     })
     const sc = Math.max(W / img.width, H / img.height)
     const dw = img.width * sc, dh = img.height * sc

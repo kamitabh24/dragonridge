@@ -6,8 +6,8 @@ import * as K from './track.js'
 import {Ride,drawPose} from './ride.js'
 import {pilot} from './pilot.js'
 import {sharpen} from './tex.js'
-import {makeGhost} from './ghost.js?v=25'
-import {makeOverlay,exportRunCard} from './fx_overlay.js?v=25'
+import {makeGhost} from './ghost.js?v=26'
+import {makeOverlay,exportRunCard} from './fx_overlay.js?v=26'
 const Q = new URLSearchParams(location.search), cl = (x,a,b) => Math.min(b, Math.max(a, x)), mix = (a,b,k) => a+(b-a)*k,
   ez = (r,dt) => 1-Math.exp(-r*dt), sm = (a,b,x) => {
     x = cl((x-a)/(b-a), 0, 1);
@@ -46,7 +46,7 @@ if (!Q.has('noui') && document.querySelector('#ui'))
     const mapPts = [], mapTw = [];
     for (let s = 0; s <= K.LEN; s += 16) { const o = K.at(Math.min(s, K.LEN - .1), 0); mapPts.push([o.x, o.z]) }
     for (const w of K.TOWERS) { const o = K.at(w.sm, 0); mapTw.push({id:w.id, x:o.x, z:o.z, p:cl((w.sm - K.START) / span, 0, 1)}) }
-    ui = (await import('./ui.js?v=25')).makeUI({towers:twFracs, totalKm:+(span / 1000).toFixed(2), map:{pts:mapPts, towers:mapTw, bounds:K.BOUNDS}})
+    ui = (await import('./ui.js?v=26')).makeUI({towers:twFracs, totalKm:+(span / 1000).toFixed(2), map:{pts:mapPts, towers:mapTw, bounds:K.BOUNDS}})
   }catch(e){console.warn('ui', e.message)}
 const REAL = !ui.stub;
 if (TEST) ui.autoPause = false
@@ -60,7 +60,46 @@ try{
   ui.error('This browser cannot draw the scene. Please open the page in an up to date Chrome, Edge or Firefox on a computer.');
   throw e
 }
-R.debug.checkShaderErrors = TEST;
+const DIAG = Q.has('diag');
+R.debug.checkShaderErrors = TEST || DIAG;
+const diagErrs = [];
+if (DIAG) {
+  const box = document.createElement('pre');
+  box.id = 'gpu-diag';
+  box.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99999;max-width:92vw;max-height:46vh;overflow:auto;margin:0;padding:8px 10px;border-radius:8px;background:rgba(6,10,18,.92);border:1px solid #ffbe6b;color:#d9f8ff;font:11px/1.35 monospace;pointer-events:auto;white-space:pre-wrap';
+  document.body.appendChild(box);
+  const gl = R.getContext();
+  const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+  const ren = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'unknown';
+  const extInfo = [
+    'REN: ' + ren,
+    'TEX_UNITS: frag=' + gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) + ' comb=' + gl.getParameter(gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS),
+    'EXT: cbf=' + !!gl.getExtension('EXT_color_buffer_float') + ' cbhf=' + !!gl.getExtension('EXT_color_buffer_half_float') + ' fl=' + !!gl.getExtension('OES_texture_float_linear')
+  ];
+  const updDiag = () => {
+    const fboOk = (rt) => {
+      try {
+        const p = R.properties.get(rt);
+        if (!p || !p.__webglFramebuffer) return 'uninit';
+        gl.bindFramebuffer(gl.FRAMEBUFFER, p.__webglFramebuffer);
+        const st = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        return st === gl.FRAMEBUFFER_COMPLETE ? 'OK' : '0x' + st.toString(16);
+      } catch (e) { return 'err'; }
+    };
+    const fboLine = 'FBO: main=' + fboOk(P?.main) + ' geo=' + fboOk(P?.geo) + ' rC=' + fboOk(P?.rC) + ' sh0=' + fboOk(P?.sh?.[0]?.t);
+    box.textContent = [...extInfo, fboLine, 'SHADER_ERRS: ' + diagErrs.length, ...diagErrs.slice(-6)].join('\n');
+  };
+  R.debug.onShaderError = (glCtx, prog, vs, fs) => {
+    const vlog = (glCtx.getShaderInfoLog(vs) || '').trim();
+    const flog = (glCtx.getShaderInfoLog(fs) || '').trim();
+    const plog = (glCtx.getProgramInfoLog(prog) || '').trim();
+    const msg = [vlog && 'VS:' + vlog.slice(0, 180), flog && 'FS:' + flog.slice(0, 220), plog && 'LINK:' + plog.slice(0, 160)].filter(Boolean).join(' | ');
+    if (msg && !diagErrs.includes(msg)) diagErrs.push(msg);
+    updDiag();
+  };
+  setInterval(updDiag, 1200);
+}
 R.toneMapping = T.NoToneMapping;
 R.outputColorSpace = T.LinearSRGBColorSpace;
 R.autoClear = false;

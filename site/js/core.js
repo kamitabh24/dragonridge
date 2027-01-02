@@ -26,7 +26,7 @@ float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h
 float fb2(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n2(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return s;}
 float fb3(vec3 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n3(p);p=p*2.03+7.1;a*=.5;}return s;}
 `
-export const COMMON = `precision highp float;precision highp sampler2DShadow;precision highp sampler3D;
+export const COMMON = `precision highp float;precision highp int;precision highp sampler2DShadow;precision highp sampler3D;precision highp sampler2DArray;precision highp usampler2D;precision highp isampler2D;
 uniform vec3 uCamW,uSunD;uniform float uT,uF,uAlt,uE;uniform sampler2D tTr,tMs,tEnv;uniform sampler2DShadow uS0,uS1,uS2;uniform mat4 uSM[3];uniform vec3 uSR,uSB;uniform vec4 uFlP[2];uniform vec3 uFlC[2];uniform sampler3D tN3;uniform sampler2D tFd;uniform vec4 uFB,uFog,uWind,uRd;uniform float uCS;
 `+NOISE+`
 float ign(vec2 p){p+=5.588238*mod(uF,64.);return fract(52.9829189*fract(.06711056*p.x+.00583715*p.y));}
@@ -83,7 +83,7 @@ vec3 shade(vec3 P,vec3 N,vec3 G,vec3 alb,float ro,float met,float ao,float cc,ve
  for(int i=0;i<2;i++){float fw=uFlP[i].w;if(fw<=0.)continue;vec3 q=uFlP[i].xyz-uCamW-P;float d2=dot(q,q)+.01;if(d2>fw*250.)continue;vec3 l=q*inversesqrt(d2),h=normalize(l+V);vec3 c=uFlC[i]*fw/d2;float n=sat(dot(N,l)*.85+.15);o+=c*(da*n+F0*n*min(4.,ggx(sat(dot(N,h)),nv,max(n,1e-3),max(.08,al))*PI));}
  return o;}
 `
-const VERT = `precision highp float;
+const VERT = `precision highp float;precision highp int;precision highp sampler2DArray;precision highp usampler2D;precision highp isampler2D;precision highp sampler3D;
 in vec4 aI;in vec3 aC;out vec3 vP,vN,vO,vC;out vec2 vU;out vec4 vI;uniform mat4 uMR;uniform float uT;
 `+NOISE+`
 #include <skinning_pars_vertex>
@@ -199,6 +199,10 @@ export class Pipe{
   constructor(r,scene,cam,sky) {
     this.r = r;
     this.s = scene;
+    r.extensions.get('EXT_color_buffer_float');
+    r.extensions.get('EXT_color_buffer_half_float');
+    r.extensions.get('OES_texture_float_linear');
+    r.extensions.get('OES_texture_half_float_linear');
     this.c = cam;
     this.frame = 0;
     this.fresh = true;
@@ -241,7 +245,7 @@ export class Pipe{
     // {env(), render(), comp uniforms}
     this.fx = new T.Scene();
     this.sky = sky(this, dep, fmat, n)
-    this.res = fmat(dep+`uniform sampler2D tM;uniform mat4 uQ[8];void main(){vec4 c=texelFetch(tM,ivec2(gl_FragCoord.xy),0);if(c.a<=0.){o0=vec4(0.);o1=vec4(0.);return;}int k=int(c.r<0.)+2*int(c.g<0.)+4*int(c.b<0.);vec4 P=vec4(ray(vU)*c.a,1.),a=uPR*P,b=uQ[k]*P;o0=vec4(abs(c.rgb),1.);o1=vec4((a.xy/a.w-b.xy/b.w)*.5,c.a,1.);}`, {...this.D,tM:n(),uQ:val(Array.from({length:8}, () => m4()))}, 2)
+    this.res = fmat(dep+`uniform sampler2D tM;uniform mat4 uQ[8];void main(){vec4 c=texelFetch(tM,ivec2(gl_FragCoord.xy),0);if(c.a<=0.){o0=vec4(0.);o1=vec4(0.);return;}int k=int(c.r<0.)+2*int(c.g<0.)+4*int(c.b<0.);vec4 P=vec4(ray(vU)*c.a,1.),a=uPR*P,b=(k==0?uQ[0]:k==1?uQ[1]:k==2?uQ[2]:k==3?uQ[3]:k==4?uQ[4]:k==5?uQ[5]:k==6?uQ[6]:uQ[7])*P;o0=vec4(abs(c.rgb),1.);o1=vec4((a.xy/a.w-b.xy/b.w)*.5,c.a,1.);}`, {...this.D,tM:n(),uQ:val(Array.from({length:8}, () => m4()))}, 2)
     this.ao = fmat(dep+`uniform float uAOn;void main(){float z=texture(tV,vU).b;if(z<=0.||z>260.){o0=vec4(1.,z,0.,1.);return;}vec2 px=1./uR;vec3 P=ray(vU)*z;
 #define W(u) (ray(u)*texture(tV,u).b)
  vec3 a=W(vU+vec2(px.x,0))-P,b=P-W(vU-vec2(px.x,0)),c=W(vU+vec2(0,px.y))-P,e=P-W(vU-vec2(0,px.y));vec3 N=normalize(cross(dot(a,a)<dot(b,b)?a:b,dot(c,c)<dot(e,e)?c:e));float R=clamp(z*.05,.16,9.),pr=R/z*uR.y*.8,r0=ign(gl_FragCoord.xy),o=0.;int nA=int(uAOn);
@@ -351,7 +355,7 @@ void main(){float z=texture(tV,vU).b;vec3 d=ray(vU);float M=z>0.?min(z,7000.):70
       this.h = h;
       this.lm = lm;
       for (const t of this.all || []) t.dispose()
-      this.main = R(w, h, {depthBuffer:true});
+      this.main = R(w, h, {depthBuffer:true,minFilter:T.NearestFilter,magFilter:T.NearestFilter});
       this.geo = R(w, h, {count:2});
       this.geo.textures[1].minFilter = this.geo.textures[1].magFilter = T.NearestFilter
       const am = (this.lite == 1 || this.mob) ? 3 : 2;

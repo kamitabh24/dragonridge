@@ -41,7 +41,7 @@ const VERTH = `uniform float uRL[${RL.length}];          // RL, shorter on weak 
 // height of a vertex of the grid with cell c (level k: c = .25 * 2^k)
 float hV(vec2 w,int k){float c=.25*exp2(float(k)),e=edgeK(w),n=0.,f=0.;if(e<1.)f=hM(w,max(0.,float(k)-5.585));if(e>0.)n=k<4?hC(w)+detH(w,c):texelFetch(tMF,ivec3((w-NO)/c+.25,2),k-4).r;return mix(f,n,e);}
 `
-const LANDV = `uniform sampler2DArray tCan;
+const LANDV = `uniform highp sampler2DArray tCan;
 // beyond the planted trees the far grids carry the wood themselves: every vertex is lifted by a tree top, so a wooded ridge is never a drawn line
 float tops(vec2 w,int k){if(k<5)return 0.;float f=1.-edgeK(w);if(f<=0.)return 0.;uvec2 v=uvec2(ivec2((w-NO)*.25+.5)+65536);v=v*1664525u+1013904223u;v.x+=v.y*1664525u;v.y+=v.x*1664525u;v^=v>>16u;v.x+=v.y*1664525u;v^=v>>16u;float a=textureLod(tCan,vec3((w-FO)/24576.,1.),0.).a;return f*11.*float(v.x&65535u)/65536.*smoothstep(.35,.75,a);}
 vec3 land(vec2 o,vec2 g,int k){float c=.25*exp2(float(k));vec2 w=o+g*c;float d=distance(w,uCamW.xz),m=smoothstep(.80,.98,d/uRL[k]),y=0.;vec2 w1=w-fract(g*.5)*2.*c;if(m<1.)y=(hV(w,k)+tops(w,k))*(1.-m);if(m>0.)y+=(hV(w1,k+1)+tops(w1,k+1))*m;w=mix(w,w1,m);return vec3(w.x,y,w.y);}
@@ -54,7 +54,7 @@ export const CANOPY = `uniform sampler2D tCn,tCf;
 vec4 canopyMap(vec2 w){vec2 u=(w-vec2(${NX}.,${NZ}.))/4096.;vec2 e=min(u,1.-u);float k=clamp(min(e.x,e.y)/.04,0.,1.);vec4 f=texture(tCf,(w-vec2(${FX}.,${FZ}.))/24576.),n=texture(tCn,u);f=mix(f,n,k);f.a=clamp((f.a-.25)/.75,0.,1.);return f;}
 `
 // inside this module the three colour maps share one array: 0 woods near, 1 woods far, 2 the trees that the forest module has really planted (colour and cover)
-const CANA = `uniform sampler2DArray tCan;
+const CANA = `uniform highp sampler2DArray tCan;
 vec4 canopyMap(vec2 w){vec2 u=(w-NO)/4096.;vec2 e=min(u,1.-u);float k=clamp(min(e.x,e.y)/.04,0.,1.);vec4 f=k<1.?textureLod(tCan,vec3((w-FO)/24576.,1.),0.):vec4(0.);if(k>0.)f=mix(f,texture(tCan,vec3(u,0.)),k);f.rgb*=vec3(1.45,1.05,1.25);return f;}          // gain: measured against the planted trees
 vec4 coverMap(vec2 w,float l){return textureLod(tCan,vec3((w-NO)/4096.,2.),l);}
 `
@@ -180,7 +180,7 @@ vec3 o=mix(body,rc,F);
 // the film at the very edge: wet stones, and a thin line of foam that breathes
 float edge=smoothstep(-.015,.05,dp);emi=mix(bed*.55*ls,o,edge);emi+=vec3(.16)*ls*smoothstep(.09,.02,abs(dp-.05-.03*sin(uT*.9+w.x*.7+w.y*.9)))*smoothstep(.55,.75,texture(tWv,w/1.3+uT*.03).x)*smoothstep(120.,30.,D);alb=vec3(0.);ao=0.;ro=1.;N=vec3(0.,1.,0.);G=-uSunD;
 `
-const LAKEL = `uniform sampler2D tWv,tPC,tPD;uniform sampler2DArray tNf;uniform mediump sampler2DArray tGA;uniform mat4 uPVr;uniform vec3 uPCp;uniform float uSSR,uLq;
+const LAKEL = `uniform sampler2D tWv,tPC,tPD;uniform highp sampler2DArray tNf;uniform mediump sampler2DArray tGA;uniform mat4 uPVr;uniform vec3 uPCp;uniform float uSSR,uLq;
 // the land in the mirror, the same recipe as the land itself, without its small print
 vec3 lakeLand(vec3 W,vec3 d,float t){vec2 w=W.xz,dx=vec2(t*.0016,0.),dy=vec2(0.,t*.0016);`+nrm(0)+`
  vec4 cn=canopyMap(w);float tg=sqrt(max(0.,1.-M.y*M.y))/M.y,q0=textureLod(tN3,vec3(w*.0061,.21),0.).g,q1=textureLod(tN3,vec3(w*.041+.3,.57),0.).r;float rk=smoothstep(1.22,1.62,tg+(q0-.45)*.8+(q1-.42)*.4+(.5-cn.a)*.25);
